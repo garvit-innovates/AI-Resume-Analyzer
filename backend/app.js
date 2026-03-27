@@ -21,11 +21,17 @@ app.use("/api/analysis", analysisRoutes);
 
 app.get("/", (req, res) => {
   res.json({
-    name: "AI Resume Analyzer API",
+    name: "ResumeX.ai API",
     status: "ok",
     endpoints: [
-      "POST /api/auth/register",
+      "POST /api/auth/send-otp",
+      "POST /api/auth/verify-otp",
+      "POST /api/auth/set-password",
+      "POST /api/auth/forgot-password",
+      "POST /api/auth/reset-password",
       "POST /api/auth/login",
+      "GET /api/auth/me",
+      "GET /api/auth/admin/users",
       "POST /api/upload/analyze",
       "GET /api/analysis/dashboard",
       "GET /api/analysis/history",

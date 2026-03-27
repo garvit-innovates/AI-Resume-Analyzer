@@ -3,8 +3,8 @@
 
 :root {
   font-family: "Inter", sans-serif;
-  color: #f8fafc;
-  background: #010103;
+  color: #ffffff;
+  background: #050505;
 }
 
 * {
@@ -18,8 +18,8 @@ html {
 body {
   margin: 0;
   min-width: 320px;
-  background: #010103;
-  color: #f8fafc;
+  background: #050505;
+  color: #ffffff;
 }
 
 a {
@@ -43,10 +43,21 @@ select {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.7);
+  background: rgba(15, 15, 15, 0.9);
 }
 
 ::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(56, 189, 248, 0.8), rgba(168, 85, 247, 0.7));
+  background: rgba(212, 175, 55, 0.55);
+}
+
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+input[type="password"]::-webkit-credentials-auto-fill-button {
+  visibility: hidden;
+  display: none !important;
+  pointer-events: none;
 }

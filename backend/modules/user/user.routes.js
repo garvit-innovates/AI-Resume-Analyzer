@@ -1,17 +1,24 @@
-const express = require ("express");
-const router = express.Router();
-const userController = require ("./user.controller");
+const express = require("express");
 
-router.post("/register",userController.register);
-router.post("/login",userController.login);
-
+const protectAdmin = require("../../middlewares/admin.middleware");
 const authMiddleware = require("../../middlewares/auth.middleware");
+const userController = require("./user.controller");
 
-router.get("/me", authMiddleware, (req, res) => {
-  res.json({
-    message: "Protected route working",
-    user: req.user
-  });
-});
+const router = express.Router();
+
+router.post("/send-otp", userController.sendOtp);
+router.post("/verify-otp", userController.verifyOtp);
+router.post("/set-password", userController.setPassword);
+router.post("/forgot-password", (req, res, next) => {
+  req.body.purpose = "forgot-password";
+  next();
+}, userController.sendOtp);
+router.post("/reset-password", (req, res, next) => {
+  req.body.purpose = "forgot-password";
+  next();
+}, userController.setPassword);
+router.post("/login", userController.login);
+router.get("/me", authMiddleware, userController.me);
+router.get("/admin/users", authMiddleware, protectAdmin, userController.adminUsers);
 
 module.exports = router;
