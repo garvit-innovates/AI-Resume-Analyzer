@@ -3,8 +3,11 @@ import { Link } from "react-router-dom";
 
 import api from "../api/axios";
 import AppShell from "../components/AppShell";
-import GlassCard from "../components/GlassCard";
-import { formatDate, getScoreClasses, shorten } from "../utils/report";
+import Card from "../components/Card";
+import ListRow from "../components/ListRow";
+import SectionHeader from "../components/SectionHeader";
+import { Section } from "../components/Layout";
+import { formatDate, shorten } from "../utils/report";
 
 export default function History() {
   const [history, setHistory] = useState([]);
@@ -16,7 +19,7 @@ export default function History() {
       try {
         const response = await api.get("/analysis/history");
         setHistory(response.data);
-      } catch (requestError) {
+      } catch {
         setError("Unable to load resume history.");
       } finally {
         setLoading(false);
@@ -26,76 +29,67 @@ export default function History() {
     loadHistory();
   }, []);
 
-  async function handleDelete(id) {
-    try {
-      await api.delete(`/analysis/${id}`);
-      setHistory((current) => current.filter((item) => item._id !== id));
-      if (localStorage.getItem("latestAnalysisId") === id) {
-        localStorage.removeItem("latestAnalysisId");
-      }
-    } catch (requestError) {
-      setError("Delete failed. Please try again.");
-    }
-  }
-
   return (
     <AppShell
       active="history"
-      eyebrow="Resume History"
-      title="All previous analyses in one place"
-      description="Compare scores over time, reopen detailed reports, and clear out weaker drafts when you no longer need them."
+      eyebrow="Previous Scans"
+      title="Fast history view"
+      description="Scan performance over time in a compact list built for quick comparison and reopening reports."
       actions={
-        <Link to="/upload" className="rounded-2xl border border-cyan-400/30 bg-cyan-400/15 px-5 py-3 text-sm font-medium text-white transition hover:bg-cyan-300/20">
+        <Link to="/upload" className="rounded-[22px] border border-[#22D3EE]/25 bg-[#0e1826] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#142239]">
           Upload New Resume
         </Link>
       }
     >
-      {loading ? <div className="py-20 text-center text-slate-400">Loading history...</div> : null}
-      {error && !loading ? <GlassCard className="p-6 text-sm text-rose-100">{error}</GlassCard> : null}
-      {!loading && !error && history.length === 0 ? (
-        <GlassCard className="p-10 text-center">
-          <p className="text-xl font-medium">No analyses saved yet.</p>
-          <p className="mt-3 text-sm text-slate-400">Upload your first resume to start building history.</p>
-        </GlassCard>
+      {loading ? <div className="py-20 text-center text-[#94A3B8]">Loading history...</div> : null}
+      {!loading ? (
+        <>
+          {error ? <Card className="mb-4 p-4 text-sm text-white">{error}</Card> : null}
+          {history.length === 0 ? (
+            <Card className="p-10 text-center" hover={false}>
+              <p className="text-xl font-medium">{error ? "History is unavailable right now." : "No analyses saved yet."}</p>
+              <p className="mt-3 text-sm text-[#94A3B8]">
+                {error ? "You can still upload a new resume and generate your next report." : "Upload your first resume to start building history."}
+              </p>
+            </Card>
+          ) : null}
+        </>
       ) : null}
       {!loading && history.length > 0 ? (
-        <div className="grid gap-5 xl:grid-cols-2">
-          {history.map((item) => (
-            <GlassCard key={item._id} className="p-6">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="text-lg font-medium text-white">{item.fileName}</p>
-                    <span className={`rounded-full border px-3 py-1 text-xs ${getScoreClasses(item.overallScore)}`}>
-                      {item.overallScore}/100
-                    </span>
+        <Section>
+          <SectionHeader eyebrow="List View" title="Previous resume scans" description="Every row is optimized for fast scanning: score, name, role, date, action." />
+          <div className="space-y-4">
+            {history.map((item) => (
+              <ListRow
+                key={item._id}
+                leading={
+                  <div className="flex h-[74px] w-[74px] items-center justify-center rounded-full border border-[#22D3EE]/25 bg-[#0e1826] text-xl font-semibold text-white">
+                    {item.overallScore}%
                   </div>
-                  <p className="mt-2 text-xs uppercase tracking-[0.3em] text-slate-500">{item.role}</p>
-                  <p className="mt-4 text-sm leading-7 text-slate-400">{shorten(item.summary, 180)}</p>
-                </div>
-                <div className="min-w-[160px] text-sm text-slate-400">
-                  <p>{formatDate(item.createdAt)}</p>
-                  <p className="mt-2">{item.extractedData?.missingSkills?.length || 0} missing skills</p>
-                  <p className="mt-2">{item.smartWarnings?.length || 0} warnings</p>
-                </div>
-              </div>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link to={`/report/${item._id}`} className="rounded-2xl border border-white/10 px-4 py-2.5 text-sm text-slate-200 transition hover:border-white/20 hover:bg-white/[0.04]">
-                  View Report
-                </Link>
-                <Link to={`/suggestions/${item._id}`} className="rounded-2xl border border-cyan-400/20 bg-cyan-400/10 px-4 py-2.5 text-sm text-cyan-100 transition hover:bg-cyan-400/15">
-                  Open Suggestions
-                </Link>
-                <button
-                  onClick={() => handleDelete(item._id)}
-                  className="rounded-2xl border border-rose-400/20 bg-rose-400/10 px-4 py-2.5 text-sm text-rose-100 transition hover:bg-rose-400/15"
-                >
-                  Delete
-                </button>
-              </div>
-            </GlassCard>
-          ))}
-        </div>
+                }
+                columns={[
+                  <div key="name">
+                    <p className="text-sm text-[#94A3B8]">Resume</p>
+                    <p className="text-lg font-medium text-white">{shorten(item.fileName, 36)}</p>
+                  </div>,
+                  <div key="role">
+                    <p className="text-sm text-[#94A3B8]">Role</p>
+                    <p className="text-base text-white">{item.role}</p>
+                  </div>,
+                  <div key="date">
+                    <p className="text-sm text-[#94A3B8]">Date</p>
+                    <p className="text-base text-white">{formatDate(item.createdAt)}</p>
+                  </div>,
+                ]}
+                action={
+                  <Link to={`/report/${item._id}`} className="rounded-full border border-[#22D3EE]/25 px-5 py-3 text-sm font-medium text-[#67e8f9] transition hover:bg-[#0e1826]">
+                    View Analysis
+                  </Link>
+                }
+              />
+            ))}
+          </div>
+        </Section>
       ) : null}
     </AppShell>
   );

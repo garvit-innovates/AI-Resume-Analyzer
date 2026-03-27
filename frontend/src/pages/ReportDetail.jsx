@@ -1,68 +1,110 @@
+import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import api from "../api/axios";
 import AppShell from "../components/AppShell";
-import { SimpleBarChart, SimplePieChart } from "../components/Charts";
-import GlassCard from "../components/GlassCard";
+import Card from "../components/Card";
+import { SimplePieChart } from "../components/Charts";
+import ProgressBar from "../components/ProgressBar";
+import ScoreCircle from "../components/ScoreCircle";
+import SectionHeader from "../components/SectionHeader";
+import { useToast } from "../components/ToastProvider";
+import { Grid, Section } from "../components/Layout";
+import { downloadReportPdf } from "../utils/reportPdf";
 import { formatDate, getScoreClasses, getStatusClasses } from "../utils/report";
 
-function SectionCard({ section }) {
+function ExpandableCategory({ section, defaultOpen = false }) {
+  const [open, setOpen] = useState(defaultOpen);
+
   return (
-    <GlassCard className="p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xl font-semibold text-white">{section.title}</p>
-          <p className="mt-2 text-sm leading-7 text-slate-400">{section.summary}</p>
-        </div>
-        <div className="text-right">
-          <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${getStatusClasses(section.status)}`}>
-            {section.status}
-          </span>
-          <p className={`mt-3 rounded-full border px-4 py-2 text-sm ${getScoreClasses(section.score)}`}>{section.score}/100</p>
-        </div>
-      </div>
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Issues found</p>
-          <div className="mt-4 space-y-3">
-            {section.issues?.length ? section.issues.map((issue) => (
-              <div key={issue} className="rounded-2xl border border-rose-400/20 bg-rose-400/8 px-4 py-3 text-sm text-rose-100">
-                {issue}
-              </div>
-            )) : <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/8 px-4 py-3 text-sm text-emerald-100">No major issues flagged.</div>}
+    <div className={open ? "xl:col-span-2" : ""}>
+      <Card className={`p-5 ${open ? "" : "xl:min-h-[148px]"}`}>
+        <button onClick={() => setOpen((current) => !current)} className={`flex w-full items-start justify-between gap-4 text-left ${open ? "" : "xl:min-h-[108px]"}`}>
+          <div className="flex min-h-[72px] flex-1 flex-col">
+            <p className="text-lg font-semibold text-white">{section.title}</p>
+            <p className={`mt-2 text-sm leading-7 text-[#94A3B8] ${open ? "" : "line-clamp-2"}`}>{section.summary}</p>
           </div>
-        </div>
-        <div>
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">AI suggestions</p>
-          <div className="mt-4 space-y-3">
-            {(section.suggestions || []).map((suggestion) => (
-              <div key={suggestion} className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
-                {suggestion}
-              </div>
-            ))}
+          <div className="flex shrink-0 flex-col items-end gap-3">
+            <span className={`inline-flex rounded-full px-3 py-1 text-xs font-medium ${getStatusClasses(section.status)}`}>{section.status}</span>
+            <p className={`rounded-full border px-4 py-2 text-sm ${getScoreClasses(section.score)}`}>{section.score}/100</p>
           </div>
-        </div>
-      </div>
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-5">
-          <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Before</p>
-          <p className="mt-3 text-sm leading-7 text-slate-300">{section.before}</p>
-        </div>
-        <div className="rounded-[24px] border border-cyan-400/20 bg-cyan-400/[0.08] p-5">
-          <p className="text-xs uppercase tracking-[0.3em] text-cyan-200/70">After</p>
-          <p className="mt-3 text-sm leading-7 text-white">{section.after}</p>
-        </div>
-      </div>
-    </GlassCard>
+        </button>
+
+        <AnimatePresence initial={false}>
+          {open ? (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden"
+            >
+              <Grid className="mt-5 grid-cols-1 gap-4 xl:grid-cols-3">
+                <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-4">
+                  <p className="text-xs uppercase tracking-[0.32em] text-[#22D3EE]">Good</p>
+                  <div className="mt-4 space-y-3">
+                    {(section.suggestions || []).length ? (
+                      section.suggestions.map((item) => (
+                        <div key={item} className="rounded-[20px] border border-[#22D3EE]/15 bg-[#0e1826] px-4 py-4 text-sm leading-8 text-[#d8f7fb]">
+                          <div className="flex items-start gap-3">
+                            <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-[#22D3EE]" />
+                            <span>{item}</span>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="rounded-[20px] border border-white/10 bg-white/[0.03] px-4 py-4 text-sm text-[#94A3B8]">No positive improvement notes yet.</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-4">
+                  <p className="text-xs uppercase tracking-[0.32em] text-[#8B5CF6]">Issues</p>
+                  <div className="mt-4 space-y-3">
+                    {section.issues?.length ? (
+                      section.issues.map((issue) => (
+                        <div key={issue} className="rounded-[20px] border border-[#8B5CF6]/18 bg-[#151126] px-4 py-4 text-sm leading-8 text-[#e3dbff]">
+                          <div className="flex items-start gap-3">
+                            <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-[#8B5CF6]" />
+                            <span>{issue}</span>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="rounded-[20px] border border-white/10 bg-white/[0.03] px-4 py-4 text-sm text-[#94A3B8]">No major issues flagged.</div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-4">
+                  <p className="text-xs uppercase tracking-[0.32em] text-[#22D3EE]">Before / After</p>
+                  <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-1">
+                    <div className="rounded-[20px] border border-white/10 bg-white/[0.03] px-4 py-4">
+                      <p className="text-xs uppercase tracking-[0.24em] text-[#94A3B8]">Before</p>
+                      <p className="mt-3 text-sm leading-8 text-[#aab6cc]">{section.before || "No baseline example available."}</p>
+                    </div>
+                    <div className="rounded-[20px] border border-[#22D3EE]/20 bg-[#0e1826] px-4 py-4">
+                      <p className="text-xs uppercase tracking-[0.24em] text-[#67e8f9]">After</p>
+                      <p className="mt-3 text-sm leading-8 text-white">{section.after || "No rewrite example available yet."}</p>
+                    </div>
+                  </div>
+                </div>
+              </Grid>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </Card>
+    </div>
   );
 }
 
 export default function ReportDetail() {
   const { id } = useParams();
+  const toast = useToast();
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     async function loadReport() {
@@ -70,7 +112,7 @@ export default function ReportDetail() {
         const response = await api.get(`/analysis/${id}`);
         setReport(response.data);
         localStorage.setItem("latestAnalysisId", response.data._id);
-      } catch (requestError) {
+      } catch {
         setError("Unable to load this report.");
       } finally {
         setLoading(false);
@@ -80,144 +122,144 @@ export default function ReportDetail() {
     loadReport();
   }, [id]);
 
-  const keywordChart = report
-    ? [
-        { name: "Matched", value: report.visualInsights?.keywordMatch?.matched || 0 },
-        { name: "Missing", value: report.visualInsights?.keywordMatch?.missing || 0 },
-      ]
-    : [];
-
   const sectionList = report
     ? [
-        report.sections?.overview,
-        report.sections?.contactDetails,
         report.sections?.skills,
         report.sections?.experience,
-        report.sections?.education,
         report.sections?.projects,
         report.sections?.keywordOptimization,
         report.sections?.formattingPresentation,
       ].filter(Boolean)
     : [];
 
+  const chartSections = report?.visualInsights?.sectionScores || [];
+
+  function handleDownloadPdf() {
+    if (!report) return;
+
+    try {
+      setExporting(true);
+      downloadReportPdf(report);
+      toast.success("PDF ready", "Use the print dialog to save the report as PDF.");
+    } catch (downloadError) {
+      toast.error("PDF download failed", downloadError.message || "Unable to open the PDF export.");
+    } finally {
+      window.setTimeout(() => setExporting(false), 500);
+    }
+  }
+
   return (
     <AppShell
       active="history"
-      eyebrow="Detailed Report"
+      eyebrow="Analysis Report"
       title={report ? report.fileName : "Resume report"}
-      description={report ? `Analyzed on ${formatDate(report.createdAt)} for ${report.role}. Explore every section, issue, and rewrite example.` : "Loading detailed report."}
+      description={report ? `Analyzed on ${formatDate(report.createdAt)} for ${report.role}. Explore score drivers, gaps, and high-impact improvements.` : "Loading detailed report."}
       actions={
         <>
-          <Link to="/history" className="rounded-2xl border border-white/10 px-5 py-3 text-sm text-slate-200 transition hover:border-white/20 hover:bg-white/[0.04]">
+          <button
+            onClick={handleDownloadPdf}
+            disabled={!report || exporting}
+            className="rounded-[22px] border border-white/10 px-5 py-3 text-sm text-[#cbd5e1] transition hover:border-white/20 hover:bg-white/[0.04] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {exporting ? "Preparing PDF..." : "Download PDF"}
+          </button>
+          <Link to="/history" className="rounded-[22px] border border-white/10 px-5 py-3 text-sm text-[#cbd5e1] transition hover:border-white/20 hover:bg-white/[0.04]">
             Back to History
           </Link>
-          <Link to={report ? `/suggestions/${report._id}` : "/suggestions"} className="rounded-2xl border border-cyan-400/30 bg-cyan-400/15 px-5 py-3 text-sm font-medium text-white transition hover:bg-cyan-300/20">
+          <Link to={report ? `/suggestions/${report._id}` : "/suggestions"} className="rounded-[22px] border border-[#22D3EE]/25 bg-[#0e1826] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#142239]">
             AI Suggestions
           </Link>
         </>
       }
     >
-      {loading ? <div className="py-20 text-center text-slate-400">Loading report...</div> : null}
-      {error && !loading ? <GlassCard className="p-6 text-sm text-rose-100">{error}</GlassCard> : null}
+      {loading ? <div className="py-20 text-center text-[#94A3B8]">Loading report...</div> : null}
+      {error && !loading ? <Card className="p-4 text-sm text-white">{error}</Card> : null}
       {report && !loading ? (
         <>
-          <div className="grid gap-5 xl:grid-cols-[0.95fr_1.05fr]">
-            <GlassCard className="p-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs uppercase tracking-[0.3em] text-slate-500">ATS score overview</p>
-                  <h3 className="mt-3 text-5xl font-semibold tracking-tight text-white">{report.overallScore}/100</h3>
-                  <p className="mt-3 max-w-xl text-sm leading-7 text-slate-400">{report.summary}</p>
-                </div>
-                <span className={`rounded-full border px-4 py-2 text-sm ${getScoreClasses(report.overallScore)}`}>{report.overallScore >= 80 ? "Strong" : report.overallScore >= 55 ? "Improve" : "Critical"}</span>
-              </div>
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-5">
-                  <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Contact details</p>
-                  <div className="mt-4 space-y-2 text-sm text-slate-300">
-                    <p>{report.extractedData?.email || "Email missing"}</p>
-                    <p>{report.extractedData?.phone || "Phone missing"}</p>
-                    <p>{report.extractedData?.linkedin || "LinkedIn missing"}</p>
-                    <p>{report.extractedData?.portfolio || "Portfolio missing"}</p>
-                  </div>
-                </div>
-                <div className="rounded-[24px] border border-white/10 bg-white/[0.03] p-5">
-                  <p className="text-xs uppercase tracking-[0.3em] text-slate-500">Smart warnings</p>
-                  <div className="mt-4 space-y-2">
-                    {(report.smartWarnings || []).map((warning) => (
-                      <div key={warning} className="rounded-2xl border border-rose-400/20 bg-rose-400/8 px-3 py-2 text-sm text-rose-100">
-                        {warning}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </GlassCard>
+          <Grid className="grid-cols-1 xl:grid-cols-[0.84fr_1.16fr]">
+            <ScoreCircle
+              value={report.overallScore}
+              label="Resume score"
+              caption={report.summary}
+            />
 
-            <div className="grid gap-5 lg:grid-cols-2">
-              <GlassCard className="p-6">
-                <p className="text-sm font-medium text-white">Section-wise score</p>
-                <div className="mt-5">
-                  <SimpleBarChart data={report.visualInsights?.sectionScores || []} />
+            <Card className="p-4">
+              <SectionHeader eyebrow="Visual Analytics" title="Immediate clarity" description="Read the score, status, and contact/keyword quality at a glance." />
+              <Grid className="mt-5 grid-cols-1 gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+                <div className="space-y-4">
+                  {chartSections.map((item, index) => (
+                    <ProgressBar
+                      key={item.name}
+                      label={item.name}
+                      hint={`${item.score}`}
+                      value={item.score}
+                      tone={index % 3 === 0 ? "cyan" : index % 3 === 1 ? "purple" : "subtle"}
+                    />
+                  ))}
                 </div>
-              </GlassCard>
-              <GlassCard className="p-6">
-                <p className="text-sm font-medium text-white">Keyword match</p>
-                <div className="mt-5">
+                <Card className="p-4" hover={false}>
                   <SimplePieChart
-                    matched={keywordChart[0]?.value || 0}
-                    missing={keywordChart[1]?.value || 0}
+                    matched={report.visualInsights?.keywordMatch?.matched || 0}
+                    missing={report.visualInsights?.keywordMatch?.missing || 0}
                   />
-                </div>
-                <div className="space-y-3">
-                  {(report.extractedData?.missingKeywords || []).slice(0, 6).map((keyword) => (
-                    <span key={keyword} className="mr-2 inline-flex rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-100">
-                      {keyword}
+                </Card>
+              </Grid>
+            </Card>
+          </Grid>
+
+          <Section className="mt-4">
+            <SectionHeader eyebrow="Category Grid" title="Core report sections" description="Show less by default, reveal the detailed guidance only when needed." />
+            <Grid className="grid-cols-1 xl:grid-cols-2">
+              {sectionList.map((section) => (
+                <ExpandableCategory key={section.title} section={section} defaultOpen={false} />
+              ))}
+            </Grid>
+          </Section>
+
+          <Section className="mt-4">
+            <SectionHeader eyebrow="Supporting Signals" title="Strengths, warnings, and extracted details" />
+            <Grid className="grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
+              <Card className="p-4">
+                <p className="text-sm font-medium text-white">Strengths</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {(report.strengths || []).map((item) => (
+                    <span key={item} className="rounded-full border border-[#22D3EE]/20 bg-[#0e1826] px-3 py-1.5 text-xs text-[#67e8f9]">
+                      {item}
                     </span>
                   ))}
                 </div>
-              </GlassCard>
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-5 xl:grid-cols-3">
-            <GlassCard className="p-6 xl:col-span-1">
-              <p className="text-sm font-medium text-white">Strengths</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {(report.strengths || []).map((item) => (
-                  <span key={item} className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-100">
-                    {item}
-                  </span>
-                ))}
-              </div>
-            </GlassCard>
-            <GlassCard className="p-6 xl:col-span-1">
-              <p className="text-sm font-medium text-white">Weaknesses</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                {(report.weaknesses || []).map((item) => (
-                  <span key={item} className="rounded-full border border-rose-400/25 bg-rose-400/10 px-3 py-1.5 text-xs text-rose-100">
-                    {item}
-                  </span>
-                ))}
-              </div>
-            </GlassCard>
-            <GlassCard className="p-6 xl:col-span-1">
-              <p className="text-sm font-medium text-white">General suggestions</p>
-              <div className="mt-5 space-y-3">
-                {(report.suggestions || []).map((item) => (
-                  <div key={item} className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
-                    {item}
-                  </div>
-                ))}
-              </div>
-            </GlassCard>
-          </div>
-
-          <div className="mt-5 space-y-5">
-            {sectionList.map((section) => (
-              <SectionCard key={section.title} section={section} />
-            ))}
-          </div>
+              </Card>
+              <Card className="p-4">
+                <p className="text-sm font-medium text-white">Weaknesses</p>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {(report.weaknesses || []).map((item) => (
+                    <span key={item} className="rounded-full border border-[#8B5CF6]/18 bg-[#151126] px-3 py-1.5 text-xs text-[#ddd6fe]">
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </Card>
+              <Card className="p-4">
+                <p className="text-sm font-medium text-white">Smart warnings</p>
+                <div className="mt-4 space-y-3">
+                  {(report.smartWarnings || []).map((warning) => (
+                    <div key={warning} className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-[#cbd5e1]">
+                      {warning}
+                    </div>
+                  ))}
+                </div>
+              </Card>
+              <Card className="p-4">
+                <p className="text-sm font-medium text-white">Contact details</p>
+                <div className="mt-4 space-y-3 text-sm text-[#cbd5e1]">
+                  <p>{report.extractedData?.email || "Email missing"}</p>
+                  <p>{report.extractedData?.phone || "Phone missing"}</p>
+                  <p>{report.extractedData?.linkedin || "LinkedIn missing"}</p>
+                  <p>{report.extractedData?.portfolio || "Portfolio missing"}</p>
+                </div>
+              </Card>
+            </Grid>
+          </Section>
         </>
       ) : null}
     </AppShell>

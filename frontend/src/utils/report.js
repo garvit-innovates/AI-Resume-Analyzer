@@ -6,15 +6,15 @@ export function getScoreTone(score = 0) {
 
 export function getScoreClasses(score = 0) {
   const tone = getScoreTone(score);
-  if (tone === "good") return "text-emerald-300 border-emerald-400/30 bg-emerald-400/10";
-  if (tone === "improve") return "text-amber-200 border-amber-400/30 bg-amber-400/10";
-  return "text-rose-200 border-rose-400/30 bg-rose-400/10";
+  if (tone === "good") return "text-[#67e8f9] border-[#22D3EE]/20 bg-[#0e1826]";
+  if (tone === "improve") return "text-[#cbd5e1] border-[#8B5CF6]/20 bg-[#151126]";
+  return "text-white border-white/10 bg-[#141414]";
 }
 
 export function getStatusClasses(status = "") {
-  if (status === "Good") return "bg-emerald-400/15 text-emerald-200 ring-1 ring-inset ring-emerald-400/30";
-  if (status === "Improve") return "bg-amber-400/15 text-amber-100 ring-1 ring-inset ring-amber-400/30";
-  return "bg-rose-400/15 text-rose-100 ring-1 ring-inset ring-rose-400/30";
+  if (status === "Good") return "bg-[#0e1826] text-[#67e8f9] ring-1 ring-inset ring-[#22D3EE]/20";
+  if (status === "Improve") return "bg-[#151126] text-[#ddd6fe] ring-1 ring-inset ring-[#8B5CF6]/20";
+  return "bg-[#141414] text-white ring-1 ring-inset ring-white/10";
 }
 
 export function formatDate(value) {

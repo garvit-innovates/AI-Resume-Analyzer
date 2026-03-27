@@ -4,10 +4,16 @@ const aiAnalyzer = require("../services/aiAnalyzer");
 
 exports.uploadAndAnalyzeResume = async (req, res) => {
   try {
-    const role = (req.body.role || "General").trim();
+    const role = (req.body.role || "").trim();
     const textFromBody = req.body.resumeText?.trim();
     const fileText = req.file ? await aiAnalyzer.extractText(req.file) : "";
     const resumeText = (textFromBody || fileText || "").trim();
+
+    if (!role) {
+      return res.status(400).json({
+        message: "Target role is required before analysis.",
+      });
+    }
 
     if (resumeText.length < 80) {
       return res.status(400).json({
@@ -23,6 +29,7 @@ exports.uploadAndAnalyzeResume = async (req, res) => {
       mimeType: req.file?.mimetype || "text/plain",
       role,
       source: req.file ? "upload" : "text",
+      fileData: req.file?.buffer || null,
       text: resumeText,
       wordCount: resumeText.split(/\s+/).filter(Boolean).length,
       pageEstimate: Math.max(1, Math.ceil(resumeText.split(/\s+/).filter(Boolean).length / 700)),
