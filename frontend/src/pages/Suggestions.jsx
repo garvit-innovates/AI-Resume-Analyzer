@@ -80,7 +80,15 @@ export default function Suggestions() {
       }
     >
       {loading ? <div className="py-20 text-center text-[#94A3B8]">Loading suggestions...</div> : null}
-      {error && !loading ? <Card className="p-6 text-sm text-white">{error}</Card> : null}
+      {!loading && error ? <Card className="mb-5 p-6 text-sm text-white">{error}</Card> : null}
+      {!loading && !report ? (
+        <Card className="p-10 text-center" hover={false}>
+          <p className="text-xl font-medium">{error ? "Suggestions are not ready yet." : "No suggestion set available yet."}</p>
+          <p className="mt-3 text-sm text-[#94A3B8]">
+            Analyze a resume first to unlock AI rewrite guidance, skill suggestions, and focused improvement ideas.
+          </p>
+        </Card>
+      ) : null}
       {report && !loading ? (
         <div className="space-y-5">
           <SectionHeader eyebrow="Suggestions Engine" title="Rewrite guidance that goes beyond generic advice" description="High-signal recommendations grouped by the areas that move ATS performance the most." />

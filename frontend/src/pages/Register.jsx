@@ -145,10 +145,10 @@ export default function Register() {
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   className="mt-3 w-full rounded-[26px] border border-white/10 bg-[#111827]/75 px-4 py-4 text-white outline-none transition placeholder:text-[#64748B] focus:border-[#22D3EE]/45"
-                  placeholder="Garvit Chugh"
+                  placeholder="Full name"
                 />
               </label>
-              <PasswordField value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Set a strong password" />
+              <PasswordField value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Password" />
               <PasswordStrengthMeter password={password} />
               {error ? <p className="rounded-[24px] border border-red-500/20 bg-[#190d0d] px-4 py-3 text-sm text-white">{error}</p> : null}
               <button

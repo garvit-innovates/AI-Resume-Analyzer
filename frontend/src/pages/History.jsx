@@ -42,12 +42,18 @@ export default function History() {
       }
     >
       {loading ? <div className="py-20 text-center text-[#94A3B8]">Loading history...</div> : null}
-      {error && !loading ? <Card className="p-4 text-sm text-white">{error}</Card> : null}
-      {!loading && !error && history.length === 0 ? (
-        <Card className="p-10 text-center" hover={false}>
-          <p className="text-xl font-medium">No analyses saved yet.</p>
-          <p className="mt-3 text-sm text-[#94A3B8]">Upload your first resume to start building history.</p>
-        </Card>
+      {!loading ? (
+        <>
+          {error ? <Card className="mb-4 p-4 text-sm text-white">{error}</Card> : null}
+          {history.length === 0 ? (
+            <Card className="p-10 text-center" hover={false}>
+              <p className="text-xl font-medium">{error ? "History is unavailable right now." : "No analyses saved yet."}</p>
+              <p className="mt-3 text-sm text-[#94A3B8]">
+                {error ? "You can still upload a new resume and generate your next report." : "Upload your first resume to start building history."}
+              </p>
+            </Card>
+          ) : null}
+        </>
       ) : null}
       {!loading && history.length > 0 ? (
         <Section>

@@ -43,10 +43,9 @@ export default function Login() {
             Continue from your saved history, revisit report details, and explore AI suggestions for the next version.
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
-            {["ATS score", "Keyword gap", "Rewrite ideas"].map((label, index) => (
+            {["ATS score", "Keyword gap", "Rewrite ideas"].map((label) => (
               <div key={label} className="rounded-[24px] border border-white/10 bg-[#111827] p-5">
-                <p className="text-sm text-[#94A3B8]">0{index + 1}</p>
-                <p className="mt-4 text-lg font-medium">{label}</p>
+                <p className="text-lg font-medium">{label}</p>
               </div>
             ))}
           </div>

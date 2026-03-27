@@ -242,7 +242,7 @@ async function getAdminUserDetails(userId) {
   const analyses = await Analysis.find({ userId }).sort({ createdAt: -1 }).lean();
   const resumeIds = analyses.map((analysis) => analysis.resumeId).filter(Boolean);
   const resumes = await Resume.find({ _id: { $in: resumeIds } })
-    .select("+fileData fileName mimeType source createdAt")
+    .select("fileName mimeType source createdAt")
     .lean();
   const resumeMap = new Map(resumes.map((resume) => [String(resume._id), resume]));
   const latest = analyses[0];
@@ -270,7 +270,7 @@ async function getAdminUserDetails(userId) {
         missingSkillsCount: analysis.extractedData?.missingSkills?.length || 0,
         mimeType: resume?.mimeType || null,
         source: resume?.source || null,
-        canViewResume: Boolean(resume?.fileData?.length),
+        canViewResume: resume?.source === "upload",
       };
     }),
   };

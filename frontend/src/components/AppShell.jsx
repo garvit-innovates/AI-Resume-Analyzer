@@ -62,7 +62,7 @@ export default function AppShell({
           </div>
         </aside>
 
-        <main className="relative min-w-0 flex-1 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+        <main className="relative min-w-0 flex-1 px-4 py-4 sm:px-5 sm:py-5 lg:px-6 lg:py-5">
           <div className="mb-4 rounded-[28px] border border-white/10 bg-[#0B1120]/80 p-3 backdrop-blur-xl lg:hidden">
             <div className="flex items-center justify-between gap-3">
               <button className="min-w-0 text-left" onClick={() => navigate("/")}>
@@ -83,11 +83,11 @@ export default function AppShell({
             </nav>
           </div>
 
-          <div className="rounded-[32px] border border-white/10 bg-[#0B1120]/78 p-4 shadow-[0_30px_100px_rgba(0,0,0,0.38)] backdrop-blur-xl sm:p-6 lg:p-7">
-            <div className="border-b border-white/10 pb-5">
+          <div className="rounded-[32px] border border-white/10 bg-[#0B1120]/78 p-4 shadow-[0_30px_100px_rgba(0,0,0,0.38)] backdrop-blur-xl sm:p-5 lg:p-6">
+            <div className="border-b border-white/10 pb-4">
               <SectionHeader eyebrow={eyebrow} title={title} description={description} action={actions} />
             </div>
-            <div className="pt-5">{children}</div>
+            <div className="pt-4">{children}</div>
           </div>
         </main>
       </Container>

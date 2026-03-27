@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 
 import { ScoreRing, SimpleBarChart, SimplePieChart } from "../components/Charts";
+import Footer from "../components/Footer";
 import Logo from "../components/Logo";
 import PreviewFrame from "../components/PreviewFrame";
 import { useAuth } from "../context/AuthContext";
@@ -462,6 +463,8 @@ export default function Home() {
             </Link>
           </motion.div>
         </section>
+
+        <Footer />
       </div>
     </div>
   );
