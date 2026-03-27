@@ -2,13 +2,7 @@ const mongoose = require("mongoose");
 
 const connectDB = async () => {
   try {
-    const databaseUri = process.env.DB_URI || process.env.MONGO_URI;
-
-    if (!databaseUri) {
-      throw new Error("Missing DB_URI environment variable.");
-    }
-
-    await mongoose.connect(databaseUri);
+    await mongoose.connect(process.env.MONGO_URI);
     console.log("MongoDB Connected");
   } catch (error) {
     console.log("DB Error:", error.message);

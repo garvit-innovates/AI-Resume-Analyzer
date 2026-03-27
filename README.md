@@ -1,43 +1,14 @@
-```md
-# ResumeX.ai
+# AI Resume Analyzer SaaS
 
-AI Resume Analyzer SaaS built with the MERN stack.
+A premium MERN resume analyzer with a dark glassmorphism UI, ATS scoring, charts, history, and detailed category-wise reports.
 
-ResumeX.ai analyzes resumes, generates ATS-style scoring, and presents structured insights through a premium dashboard experience.
+## Stack
 
-## Features
+- Frontend: React + Vite + Tailwind CSS + Framer Motion + Recharts + Axios
+- Backend: Node.js + Express + MongoDB + Mongoose + Multer + PDF Parse + Mammoth
+- Optional AI: OpenAI-compatible suggestions via `OPENAI_API_KEY`
 
-- ATS score analysis
-- AI-powered resume suggestions
-- Section-wise breakdown for skills, experience, projects, education, keywords, and formatting
-- Dashboard analytics and charts
-- Resume upload support for PDF, DOCX, and TXT
-- Resume history tracking
-- Detailed report pages
-- Authentication with OTP verification and password reset flow
-
-## Tech Stack
-
-### Frontend
-
-- React
-- Vite
-- Tailwind CSS
-- Framer Motion
-- Recharts
-- Axios
-
-### Backend
-
-- Node.js
-- Express.js
-- MongoDB
-- Mongoose
-- Multer
-- pdf-parse
-- Mammoth
-
-## Project Structure
+## Folder Structure
 
 ```text
 final-project/
@@ -48,83 +19,81 @@ final-project/
     models/
     routes/
     services/
-    modules/
-      user/
+    modules/user/
     app.js
     server.js
   frontend/
-    public/
     src/
       api/
       components/
-      context/
       pages/
       utils/
-  README.md
 ```
 
 ## Core Pages
 
 - `/` landing page
 - `/upload` upload and analyze page
-- `/dashboard` dashboard
-- `/report/:id` report page
-- `/suggestions`
-- `/suggestions/:id`
-- `/history` previous scans page
-- `/login`
-- `/register`
-- `/forgot-password`
+- `/dashboard` main SaaS dashboard
+- `/report/:id` detailed report page
+- `/suggestions/:id?` AI suggestions accordion page
+- `/history` resume history page
+- `/login` and `/register`
 
 ## API Endpoints
 
-### Auth
-
-- `POST /api/auth/send-otp`
-- `POST /api/auth/verify-otp`
-- `POST /api/auth/set-password`
-- `POST /api/auth/forgot-password`
-- `POST /api/auth/reset-password`
+- `POST /api/auth/register`
 - `POST /api/auth/login`
-- `GET /api/auth/me`
-- `GET /api/auth/admin/users`
-- `GET /api/auth/admin/users/:userId`
-- `GET /api/auth/admin/resumes/:resumeId/file`
-
-### Analysis
-
 - `POST /api/upload/analyze`
 - `GET /api/analysis/dashboard`
 - `GET /api/analysis/history`
 - `GET /api/analysis/:id`
 - `DELETE /api/analysis/:id`
 
-## Installation
+## Backend Environment
 
-### Backend
+Create `backend/.env` with:
+
+```env
+PORT=5000
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+CLIENT_URL=http://localhost:5173
+
+# Optional OpenAI-compatible suggestions
+OPENAI_API_KEY=
+OPENAI_API_URL=https://api.openai.com/v1/chat/completions
+OPENAI_MODEL=gpt-4o-mini
+```
+
+## Install
+
+Because dependency installation was blocked in this sandboxed session, run these locally in the project folders:
 
 ```bash
 cd backend
 npm install
-```
 
-### Frontend
-
-```bash
-cd frontend
+cd ../frontend
 npm install
 ```
 
-## Run Locally
+If your lockfiles are out of sync, also run:
 
-### Backend
+```bash
+cd backend
+npm install mammoth
+
+cd ../frontend
+npm install framer-motion recharts
+```
+
+## Run
 
 ```bash
 cd backend
 npm run dev
 ```
-
-### Frontend
 
 ```bash
 cd frontend
@@ -147,8 +116,6 @@ Each report includes:
 
 ## Notes
 
-- PDF and TXT parsing work with the current code path.
-- DOCX parsing requires `mammoth`.
-- AI suggestions fall back to heuristic guidance when no API key is configured.
-- Keep real secrets only in your existing `.env` files.
-```
+- PDF and TXT parsing work with the included code path.
+- DOCX parsing requires `mammoth` to be installed.
+- Optional OpenAI suggestions fall back to heuristic guidance when no API key is set.
