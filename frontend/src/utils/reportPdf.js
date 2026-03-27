@@ -22,11 +22,19 @@ function pdfEscape(value = "") {
 }
 
 function safeFileName(value = "resume-report") {
-  return String(value)
+  const sanitized = String(value)
     .replace(/\.[^.]+$/, "")
-    .replace(/[<>:"/\\|?*\x00-\x1F]/g, "-")
+    .split("")
+    .map((char) => {
+      const code = char.charCodeAt(0);
+      const isControl = code >= 0 && code <= 31;
+      return isControl || '<>:"/\\|?*'.includes(char) ? "-" : char;
+    })
+    .join("")
     .replace(/\s+/g, " ")
-    .trim() || "resume-report";
+    .trim();
+
+  return sanitized || "resume-report";
 }
 
 function textWidth(text, size) {

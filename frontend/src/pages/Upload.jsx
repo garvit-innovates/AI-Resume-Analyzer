@@ -51,7 +51,6 @@ export default function Upload() {
 
   useEffect(() => {
     if (!loading) {
-      setProgress(0);
       return undefined;
     }
 
@@ -74,6 +73,7 @@ export default function Upload() {
     }
 
     setError("");
+    setProgress(0);
     setLoading(true);
 
     try {
@@ -95,6 +95,7 @@ export default function Upload() {
       navigate(`/report/${response.data._id || response.data.analysisId}`);
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Failed to analyze the uploaded resume.");
+      setProgress(0);
       setLoading(false);
     }
   }
