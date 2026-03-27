@@ -1,7 +1,9 @@
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
 
 const Analysis = require("../../models/Analysis");
+const Resume = require("../../models/Resume");
 const User = require("./user.model");
 const Otp = require("./otp.model");
 const { sendOTPEmail } = require("../../services/emailService");
@@ -79,7 +81,12 @@ async function sendOtp({ email, purpose = "register" }) {
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
 
-  await sendOTPEmail(normalizedEmail, otp);
+  try {
+    await sendOTPEmail(normalizedEmail, otp);
+  } catch (error) {
+    await Otp.deleteOne({ email: normalizedEmail, purpose });
+    throw error;
+  }
 
   return { message: "OTP sent successfully." };
 }
@@ -158,10 +165,15 @@ async function setPassword({ name, email, password, purpose = "register" }) {
 
 async function loginUser({ email, password }) {
   const normalizedEmail = normalizeEmail(email);
+  const configuredAdminEmail = normalizeEmail(process.env.ADMIN_EMAIL || "");
+  const configuredAdminPassword = String(process.env.ADMIN_PASSWORD || "");
 
-  if (normalizedEmail === normalizeEmail(process.env.ADMIN_EMAIL || "")) {
-    const adminHash = await bcrypt.hash(process.env.ADMIN_PASSWORD || "", 10);
-    const isAdminMatch = await bcrypt.compare(password || "", adminHash);
+  if (configuredAdminEmail && normalizedEmail === configuredAdminEmail) {
+    const providedPassword = String(password || "");
+    const isAdminMatch =
+      configuredAdminPassword.length > 0 &&
+      configuredAdminPassword.length === providedPassword.length &&
+      crypto.timingSafeEqual(Buffer.from(configuredAdminPassword), Buffer.from(providedPassword));
 
     if (!isAdminMatch) {
       throw new Error("Invalid credentials");
@@ -216,16 +228,66 @@ async function getAdminUsers() {
       totalAnalyses: userAnalyses.length,
       latestScore: latest?.overallScore ?? null,
       latestAnalysisDate: latest?.createdAt ?? null,
-      recentResumes: userAnalyses.slice(0, 3).map((analysis) => ({
+    };
+  });
+}
+
+async function getAdminUserDetails(userId) {
+  const user = await User.findById(userId).lean();
+
+  if (!user) {
+    throw new Error("User not found.");
+  }
+
+  const analyses = await Analysis.find({ userId }).sort({ createdAt: -1 }).lean();
+  const resumeIds = analyses.map((analysis) => analysis.resumeId).filter(Boolean);
+  const resumes = await Resume.find({ _id: { $in: resumeIds } })
+    .select("+fileData fileName mimeType source createdAt")
+    .lean();
+  const resumeMap = new Map(resumes.map((resume) => [String(resume._id), resume]));
+  const latest = analyses[0];
+
+  return {
+    _id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    totalAnalyses: analyses.length,
+    latestScore: latest?.overallScore ?? null,
+    latestAnalysisDate: latest?.createdAt ?? null,
+    scans: analyses.map((analysis) => {
+      const resume = resumeMap.get(String(analysis.resumeId));
+
+      return {
         _id: analysis._id,
+        resumeId: analysis.resumeId,
         fileName: analysis.fileName,
         role: analysis.role,
         overallScore: analysis.overallScore,
+        createdAt: analysis.createdAt,
+        summary: analysis.summary,
         smartWarnings: analysis.smartWarnings || [],
         missingSkillsCount: analysis.extractedData?.missingSkills?.length || 0,
-      })),
-    };
-  });
+        mimeType: resume?.mimeType || null,
+        source: resume?.source || null,
+        canViewResume: Boolean(resume?.fileData?.length),
+      };
+    }),
+  };
+}
+
+async function getAdminResumeFile(resumeId) {
+  const resume = await Resume.findById(resumeId).select("+fileData fileName mimeType source");
+
+  if (!resume) {
+    throw new Error("Resume not found.");
+  }
+
+  if (!resume.fileData?.length) {
+    throw new Error("Original resume file is not available for this scan.");
+  }
+
+  return resume;
 }
 
 module.exports = {
@@ -234,5 +296,7 @@ module.exports = {
   setPassword,
   loginUser,
   getAdminUsers,
+  getAdminUserDetails,
+  getAdminResumeFile,
   sanitizeUser,
 };

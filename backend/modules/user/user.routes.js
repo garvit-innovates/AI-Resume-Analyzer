@@ -20,5 +20,7 @@ router.post("/reset-password", (req, res, next) => {
 router.post("/login", userController.login);
 router.get("/me", authMiddleware, userController.me);
 router.get("/admin/users", authMiddleware, protectAdmin, userController.adminUsers);
+router.get("/admin/users/:userId", authMiddleware, protectAdmin, userController.adminUserDetails);
+router.get("/admin/resumes/:resumeId/file", authMiddleware, protectAdmin, userController.adminResumeFile);
 
 module.exports = router;

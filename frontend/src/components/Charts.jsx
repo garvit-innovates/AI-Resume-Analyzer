@@ -1,31 +1,39 @@
 import { motion } from "framer-motion";
 
-export function ScoreRing({ value = 0, label = "Score" }) {
-  const radius = 78;
+export function ScoreRing({ value = 0, label = "Score", size = 240, strokeWidth = 18 }) {
+  const center = size / 2;
+  const radius = (size - strokeWidth) / 2 - 6;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(100, value));
   const offset = circumference - (clamped / 100) * circumference;
 
   return (
     <div className="flex items-center justify-center">
-      <svg width="240" height="240" viewBox="0 0 240 240" className="-rotate-90">
-        <circle cx="120" cy="120" r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="18" />
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle cx={center} cy={center} r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={strokeWidth} />
         <motion.circle
-          cx="120"
-          cy="120"
+          cx={center}
+          cy={center}
           r={radius}
           fill="none"
-          stroke="#D4AF37"
-          strokeWidth="18"
+          stroke="url(#scoreGradient)"
+          strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: offset }}
           transition={{ duration: 1.1, ease: "easeOut" }}
         />
+        <defs>
+          <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#22D3EE" />
+            <stop offset="55%" stopColor="#3B82F6" />
+            <stop offset="100%" stopColor="#8B5CF6" />
+          </linearGradient>
+        </defs>
       </svg>
       <div className="pointer-events-none absolute text-center">
-        <p className="text-5xl font-semibold text-white">{clamped}</p>
+        <p className="text-5xl font-semibold text-white sm:text-6xl">{clamped}</p>
         <p className="mt-2 text-sm uppercase tracking-[0.35em] text-[#a1a1a1]">{label}</p>
       </div>
     </div>
@@ -48,7 +56,10 @@ export function SimpleBarChart({ data = [] }) {
               className="h-3 rounded-full"
               style={{
                 width: `${((item.score || 0) / maxValue) * 100}%`,
-                background: index % 2 === 0 ? "#D4AF37" : "rgba(255,255,255,0.7)",
+                background:
+                  index % 2 === 0
+                    ? "linear-gradient(90deg, #22D3EE 0%, #3B82F6 55%, #8B5CF6 100%)"
+                    : "rgba(255,255,255,0.72)",
               }}
             />
           </div>
@@ -67,7 +78,7 @@ export function SimplePieChart({ matched = 0, missing = 0 }) {
       <div
         className="h-44 w-44 rounded-full"
         style={{
-          background: `conic-gradient(#D4AF37 0deg ${matchedAngle}deg, rgba(255,255,255,0.18) ${matchedAngle}deg 360deg)`,
+          background: `conic-gradient(#22D3EE 0deg, #3B82F6 ${matchedAngle * 0.6}deg, #8B5CF6 ${matchedAngle}deg, rgba(255,255,255,0.18) ${matchedAngle}deg 360deg)`,
         }}
       >
         <div className="m-[22px] flex h-[132px] w-[132px] items-center justify-center rounded-full bg-[#0f0f0f] text-center">
@@ -79,7 +90,7 @@ export function SimplePieChart({ matched = 0, missing = 0 }) {
       </div>
       <div className="mt-5 flex gap-4 text-sm">
         <div className="flex items-center gap-2 text-slate-300">
-          <span className="h-3 w-3 rounded-full bg-[#D4AF37]" />
+          <span className="h-3 w-3 rounded-full bg-[#22D3EE]" />
           Matched: {matched}
         </div>
         <div className="flex items-center gap-2 text-slate-300">

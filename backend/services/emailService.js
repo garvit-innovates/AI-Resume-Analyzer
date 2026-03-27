@@ -6,33 +6,68 @@ try {
   nodemailer = null;
 }
 
+function parseBoolean(value) {
+  return String(value || "").trim().toLowerCase() === "true";
+}
+
+function normalizeSecret(value) {
+  return String(value || "").replace(/\s+/g, "");
+}
+
 async function getTransporter() {
-  if (!nodemailer) return null;
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) return null;
+  if (!nodemailer) {
+    throw new Error("Email dependency is not available on the server.");
+  }
+
+  const smtpHost = process.env.SMTP_HOST;
+  const smtpPort = Number(process.env.SMTP_PORT || 587);
+  const smtpSecure = parseBoolean(process.env.SMTP_SECURE);
+  const smtpUser = process.env.SMTP_USER || process.env.EMAIL_USER;
+  const smtpPass = normalizeSecret(process.env.SMTP_PASS || process.env.EMAIL_PASS);
+
+  if (smtpHost) {
+    if (!smtpUser || !smtpPass) {
+      throw new Error("SMTP is configured without SMTP_USER/SMTP_PASS credentials.");
+    }
+
+    return nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpSecure,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+  }
+
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    throw new Error("Email delivery is not configured. Set EMAIL_USER and EMAIL_PASS, or SMTP_HOST/SMTP_USER/SMTP_PASS.");
+  }
 
   return nodemailer.createTransport({
     service: "gmail",
     auth: {
       user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
+      pass: normalizeSecret(process.env.EMAIL_PASS),
     },
   });
 }
 
 async function sendEmail(to, subject, htmlContent) {
   const transporter = await getTransporter();
+  const fromAddress = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
 
-  if (!transporter) {
-    console.log(`EMAIL_FALLBACK to=${to} subject=${subject}`);
-    return { mocked: true };
+  try {
+    return await transporter.sendMail({
+      from: fromAddress,
+      to,
+      subject,
+      html: htmlContent,
+    });
+  } catch (error) {
+    throw new Error(`Failed to send email: ${error.message}`);
   }
-
-  return transporter.sendMail({
-    from: process.env.EMAIL_USER,
-    to,
-    subject,
-    html: htmlContent,
-  });
 }
 
 async function sendOTPEmail(email, otp) {

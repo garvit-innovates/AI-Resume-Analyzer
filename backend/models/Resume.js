@@ -27,6 +27,11 @@ const resumeSchema = new mongoose.Schema(
       enum: ["upload", "text"],
       default: "upload",
     },
+    fileData: {
+      type: Buffer,
+      default: null,
+      select: false,
+    },
     text: {
       type: String,
       required: true,

@@ -77,7 +77,7 @@ export default function Upload() {
       active="upload"
       eyebrow="Resume Upload"
       title="Upload and launch the analysis pipeline"
-      description="A compact, high-feedback upload flow with a premium processing experience and role-aware ATS analysis."
+      description="Drop in your resume, set the target role, and launch a focused ATS review with instant visual feedback."
       actions={
         <button
           onClick={handleAnalyze}
@@ -92,6 +92,9 @@ export default function Upload() {
         <Card className="mb-4 px-6 py-8 text-center" hover={false}>
           <p className="text-xs uppercase tracking-[0.4em] text-[#22D3EE]">System Boot</p>
           <h3 className="mt-3 text-3xl font-semibold">Analyzing your resume...</h3>
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-[#94A3B8]">
+            Parsing structure, measuring keyword alignment, and building your report in real time.
+          </p>
           <div className="mx-auto mt-8 grid max-w-xl items-center gap-4 sm:grid-cols-4">
             <div className="rounded-[24px] border border-white/10 bg-[#111111] px-4 py-5">Resume</div>
             <div className="rounded-[24px] border border-white/10 bg-[#111111] px-4 py-5">Parsing</div>
@@ -99,7 +102,11 @@ export default function Upload() {
             <div className="rounded-[24px] border border-white/10 bg-[#111111] px-4 py-5">Score</div>
           </div>
           <div className="mx-auto mt-8 max-w-xl rounded-full border border-white/10 bg-[#111111] p-2">
-            <motion.div className="h-2 rounded-full bg-gradient-to-r from-[#22D3EE] via-[#3B82F6] to-[#8B5CF6]" initial={{ width: 0 }} animate={{ width: `${progress}%` }} />
+            <motion.div
+              className="h-2 rounded-full bg-gradient-to-r from-[#22D3EE] via-[#3B82F6] to-[#8B5CF6]"
+              initial={{ width: 0 }}
+              animate={{ width: `${progress}%` }}
+            />
           </div>
         </Card>
       ) : null}
@@ -119,7 +126,9 @@ export default function Upload() {
             }}
             onClick={() => inputRef.current?.click()}
             className={`flex min-h-[360px] cursor-pointer flex-col items-center justify-center rounded-[32px] border-2 border-dashed px-8 text-center transition ${
-              dragging ? "border-[#22D3EE]/70 bg-[#0e1826] shadow-[0_0_50px_rgba(34,211,238,0.18)]" : "border-white/10 bg-white/[0.03] hover:border-[#22D3EE]/30 hover:bg-white/[0.05]"
+              dragging
+                ? "border-[#22D3EE]/70 bg-[#0e1826] shadow-[0_0_50px_rgba(34,211,238,0.18)]"
+                : "border-white/10 bg-white/[0.03] hover:border-[#22D3EE]/30 hover:bg-white/[0.05]"
             }`}
           >
             <input
@@ -137,7 +146,7 @@ export default function Upload() {
               Use a clean ATS version. The system extracts text, scores key sections, and maps gaps against your target role.
             </p>
             <div className="mt-8 rounded-full border border-white/10 px-5 py-2 text-sm text-[#cbd5e1]">
-              {file ? `${file.name} · ${(file.size / 1024).toFixed(0)} KB` : "PDF / DOCX / TXT"}
+              {file ? `${file.name} - ${(file.size / 1024).toFixed(0)} KB` : "PDF / DOCX / TXT"}
             </div>
           </div>
         </Card>
@@ -149,7 +158,7 @@ export default function Upload() {
               value={role}
               onChange={(event) => setRole(event.target.value)}
               className="mt-4 w-full rounded-[24px] border border-white/10 bg-white/[0.04] px-4 py-3.5 text-white outline-none transition placeholder:text-[#64748B] focus:border-[#22D3EE]/35"
-              placeholder="Full Stack Developer"
+              placeholder="Frontend Engineer"
             />
             <p className="mt-3 text-sm leading-7 text-[#94A3B8]">Examples: Frontend Developer, Product Manager, Data Analyst, Backend Developer.</p>
           </Card>
@@ -174,7 +183,7 @@ export default function Upload() {
             <Card className="p-6">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-white">Analysis progress</span>
-                <span className="text-[#94A3B8]">{progress}%</span>
+                <span className="text-[#94A3B8]">{loading ? "Pipeline active" : "Ready"}</span>
               </div>
               <div className="mt-4 h-3 rounded-full bg-white/8">
                 <div className="h-3 rounded-full bg-gradient-to-r from-[#22D3EE] via-[#3B82F6] to-[#8B5CF6] transition-all" style={{ width: `${progress}%` }} />

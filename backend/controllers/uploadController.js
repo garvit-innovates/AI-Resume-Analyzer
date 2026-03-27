@@ -23,6 +23,7 @@ exports.uploadAndAnalyzeResume = async (req, res) => {
       mimeType: req.file?.mimetype || "text/plain",
       role,
       source: req.file ? "upload" : "text",
+      fileData: req.file?.buffer || null,
       text: resumeText,
       wordCount: resumeText.split(/\s+/).filter(Boolean).length,
       pageEstimate: Math.max(1, Math.ceil(resumeText.split(/\s+/).filter(Boolean).length / 700)),

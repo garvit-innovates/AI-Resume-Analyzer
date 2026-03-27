@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import api from "../api/axios";
+import AppShell from "../components/AppShell";
 import Card from "../components/Card";
 import { SimplePieChart } from "../components/Charts";
-import AppShell from "../components/AppShell";
+import { Grid, Section } from "../components/Layout";
 import ProgressBar from "../components/ProgressBar";
 import ScoreCircle from "../components/ScoreCircle";
 import SectionHeader from "../components/SectionHeader";
 import StatCard from "../components/StatCard";
-import { Grid, Section } from "../components/Layout";
 import { formatDate, getScoreClasses, shorten } from "../utils/report";
 
 function DetailPreview({ title, items = [], empty }) {
@@ -56,7 +56,14 @@ export default function Dashboard() {
   }, []);
 
   const latest = dashboard?.latest;
-  const metrics = dashboard?.metrics;
+  const metrics = dashboard?.metrics || {
+    totalAnalyses: 0,
+    averageScore: 0,
+    bestScore: 0,
+    latestRole: "General",
+    totalWarnings: 0,
+    missingSkillsCount: 0,
+  };
   const keywordMatched = latest?.visualInsights?.keywordMatch?.matched || 0;
   const keywordMissing = latest?.visualInsights?.keywordMatch?.missing || 0;
   const sectionScores = latest?.visualInsights?.sectionScores || [];
@@ -80,26 +87,33 @@ export default function Dashboard() {
       }
     >
       {loading ? <div className="py-20 text-center text-[#94A3B8]">Loading dashboard...</div> : null}
-      {error && !loading ? <Card className="p-4 text-sm text-white">{error}</Card> : null}
-      {!loading && !error ? (
+      {!loading ? (
         <>
+          {error ? <Card className="mb-4 p-4 text-sm text-white">{error}</Card> : null}
           <Grid className="grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Analyses" value={metrics?.totalAnalyses ?? 0} hint="Reports saved" />
-            <StatCard label="Average Score" value={metrics?.averageScore ? `${metrics.averageScore}/100` : "0/100"} hint="Recent performance" />
-            <StatCard label="Best Score" value={metrics?.bestScore ? `${metrics.bestScore}/100` : "0/100"} hint={metrics?.latestRole || "Latest role"} />
-            <StatCard label="Warnings" value={metrics?.totalWarnings ?? 0} hint={`${metrics?.missingSkillsCount ?? 0} missing skills`} />
+            <StatCard label="Analyses" value={metrics.totalAnalyses ?? 0} hint="Reports saved" />
+            <StatCard label="Average Score" value={metrics.averageScore ? `${metrics.averageScore}/100` : "0/100"} hint="Recent performance" />
+            <StatCard label="Best Score" value={metrics.bestScore ? `${metrics.bestScore}/100` : "0/100"} hint={metrics.latestRole || "Latest role"} />
+            <StatCard label="Warnings" value={metrics.totalWarnings ?? 0} hint={`${metrics.missingSkillsCount ?? 0} missing skills`} />
           </Grid>
 
           {!latest ? (
             <Card className="mt-4 p-12 text-center" hover={false}>
-              <p className="text-xs uppercase tracking-[0.4em] text-[#22D3EE]">Empty State</p>
-              <h3 className="mt-4 text-3xl font-semibold text-white">Upload your resume to start analysis</h3>
+              <p className="text-xs uppercase tracking-[0.4em] text-[#22D3EE]">{error ? "Dashboard Unavailable" : "Empty State"}</p>
+              <h3 className="mt-4 text-3xl font-semibold text-white">{error ? "We could not load your latest dashboard data" : "Upload your resume to start analysis"}</h3>
               <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-[#94A3B8]">
-                ResumeX.ai will parse your file, score ATS readiness, surface weak sections, and generate structured improvement guidance.
+                {error
+                  ? "Your workspace is still available. You can upload a resume, open history, or refresh once the API is back."
+                  : "ResumeX.ai will parse your file, score ATS readiness, surface weak sections, and generate structured improvement guidance."}
               </p>
-              <Link to="/upload" className="mt-8 inline-flex rounded-[22px] border border-[#22D3EE]/25 bg-[#0e1826] px-6 py-3 font-medium text-white transition hover:bg-[#142239]">
-                Start with Upload
-              </Link>
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                <Link to="/upload" className="inline-flex rounded-[22px] border border-[#22D3EE]/25 bg-[#0e1826] px-6 py-3 font-medium text-white transition hover:bg-[#142239]">
+                  Start with Upload
+                </Link>
+                <Link to="/history" className="inline-flex rounded-[22px] border border-white/10 px-6 py-3 font-medium text-[#cbd5e1] transition hover:border-white/20 hover:bg-white/[0.04]">
+                  Open History
+                </Link>
+              </div>
             </Card>
           ) : (
             <>
@@ -107,7 +121,7 @@ export default function Dashboard() {
                 <ScoreCircle
                   value={latest.overallScore}
                   label="Resume score"
-                  caption={`Latest scan: ${latest.fileName} · ${formatDate(latest.createdAt)} · ${latest.role}`}
+                  caption={`Latest scan: ${latest.fileName} - ${formatDate(latest.createdAt)} - ${latest.role}`}
                 />
 
                 <Card className="p-4">
@@ -141,11 +155,7 @@ export default function Dashboard() {
               </Grid>
 
               <Section className="mt-4">
-                <SectionHeader
-                  eyebrow="Latest Signals"
-                  title="Skills and suggestions preview"
-                  description={latest.summary}
-                />
+                <SectionHeader eyebrow="Latest Signals" title="Skills and suggestions preview" description={latest.summary} />
                 <Grid className="grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
                   <Card className="p-4">
                     <p className="text-sm font-medium text-white">Skills match</p>

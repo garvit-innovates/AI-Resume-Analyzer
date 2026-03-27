@@ -350,24 +350,41 @@ async function generateSuggestions(text, context) {
     ],
   };
 
-  if (!process.env.OPENAI_API_KEY) {
+  const apiKey = process.env.OPENAI_API_KEY || process.env.OPENROUTER_API_KEY;
+
+  if (!apiKey) {
     return fallback;
   }
 
   try {
-    const response = await fetch(process.env.OPENAI_API_URL || "https://api.openai.com/v1/chat/completions", {
+    const apiUrl =
+      process.env.OPENAI_API_URL ||
+      process.env.OPENROUTER_API_URL ||
+      (process.env.OPENROUTER_API_KEY ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions");
+    const model =
+      process.env.OPENAI_MODEL ||
+      process.env.OPENROUTER_MODEL ||
+      (process.env.OPENROUTER_API_KEY ? "openai/gpt-4o-mini" : "gpt-4o-mini");
+    const headers = {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    };
+
+    if (process.env.OPENROUTER_API_KEY) {
+      headers["HTTP-Referer"] = process.env.OPENROUTER_SITE_URL || "http://localhost:5000";
+      headers["X-Title"] = process.env.OPENROUTER_APP_NAME || "ResumeX.ai";
+    }
+
+    const response = await fetch(apiUrl, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        model,
         temperature: 0.4,
         messages: [
           {
             role: "system",
-            content: "You are an expert resume coach. Return only valid JSON.",
+            content: "You are an expert resume coach. Return only valid JSON with arrays of plain strings.",
           },
           {
             role: "user",
@@ -390,9 +407,9 @@ async function generateSuggestions(text, context) {
     const parsed = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] || "{}");
 
     return {
-      experience: parsed.experience || fallback.experience,
-      skills: parsed.skills || fallback.skills,
-      rewrite: parsed.rewrite || fallback.rewrite,
+      experience: Array.isArray(parsed.experience) && parsed.experience.length ? parsed.experience.slice(0, 3) : fallback.experience,
+      skills: Array.isArray(parsed.skills) && parsed.skills.length ? parsed.skills.slice(0, 3) : fallback.skills,
+      rewrite: Array.isArray(parsed.rewrite) && parsed.rewrite.length ? parsed.rewrite.slice(0, 3) : fallback.rewrite,
     };
   } catch (error) {
     return fallback;

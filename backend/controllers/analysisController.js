@@ -3,15 +3,27 @@ const Resume = require("../models/Resume");
 
 exports.getDashboard = async (req, res) => {
   try {
-    const analyses = await Analysis.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(6);
-    const latest = analyses[0] || null;
+    const [recentAnalyses, latest, summary] = await Promise.all([
+      Analysis.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(6),
+      Analysis.findOne({ userId: req.user.id }).sort({ createdAt: -1 }),
+      Analysis.aggregate([
+        { $match: { userId: req.user.id } },
+        {
+          $group: {
+            _id: null,
+            totalAnalyses: { $sum: 1 },
+            averageScore: { $avg: { $ifNull: ["$overallScore", 0] } },
+            bestScore: { $max: { $ifNull: ["$overallScore", 0] } },
+          },
+        },
+      ]),
+    ]);
+    const metricsSummary = summary[0] || null;
 
     const metrics = {
-      totalAnalyses: analyses.length ? await Analysis.countDocuments({ userId: req.user.id }) : 0,
-      averageScore: analyses.length
-        ? Math.round(analyses.reduce((sum, item) => sum + (item.overallScore || 0), 0) / analyses.length)
-        : 0,
-      bestScore: analyses.length ? Math.max(...analyses.map((item) => item.overallScore || 0)) : 0,
+      totalAnalyses: metricsSummary?.totalAnalyses || 0,
+      averageScore: metricsSummary?.totalAnalyses ? Math.round(metricsSummary.averageScore || 0) : 0,
+      bestScore: metricsSummary?.totalAnalyses ? metricsSummary.bestScore || 0 : 0,
       latestRole: latest?.role || "General",
       totalWarnings: latest?.smartWarnings?.length || 0,
       missingSkillsCount: latest?.extractedData?.missingSkills?.length || 0,
@@ -20,7 +32,7 @@ exports.getDashboard = async (req, res) => {
     res.json({
       metrics,
       latest,
-      recent: analyses.map((item) => ({
+      recent: recentAnalyses.map((item) => ({
         _id: item._id,
         fileName: item.fileName,
         role: item.role,
