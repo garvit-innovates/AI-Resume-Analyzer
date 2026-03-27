@@ -1,17 +1,42 @@
-# 🔐 Environment variables (VERY IMPORTANT)
+# ===============================
+# 🔐 ENV FILES (Frontend + Backend)
+# ===============================
 .env
 .env.*
 !.env.example
 
-# 📦 Dependencies
-node_modules/
+# Backend env (extra safety)
+backend/.env
+backend/.env.*
 
-# 🏗 Build folders
+# Frontend env (Vite / React)
+frontend/.env
+frontend/.env.*
+
+# ===============================
+# 📦 DEPENDENCIES
+# ===============================
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# ===============================
+# 🏗 BUILD FILES
+# ===============================
 dist/
 build/
 .out/
 
-# 🧪 Logs
+# Frontend builds
+frontend/dist/
+frontend/build/
+
+# Backend builds (if any)
+backend/dist/
+
+# ===============================
+# 🧪 LOGS
+# ===============================
 logs/
 *.log
 npm-debug.log*
@@ -19,11 +44,24 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# 💻 OS files
+# ===============================
+# 🚀 CACHE / FRAMEWORK FILES
+# ===============================
+.cache/
+.parcel-cache/
+.next/
+.nuxt/
+.vite/
+
+# ===============================
+# 💻 OS FILES
+# ===============================
 .DS_Store
 Thumbs.db
 
-# 🧠 IDE / Editors
+# ===============================
+# 🧠 IDE / EDITORS
+# ===============================
 .vscode/*
 !.vscode/extensions.json
 .idea/
@@ -33,15 +71,20 @@ Thumbs.db
 *.sln
 *.sw?
 
-# 🚀 Cache
-.cache/
-.parcel-cache/
-.next/
-.nuxt/
-
-# 🔑 Secrets / keys
+# ===============================
+# 🔑 SECRETS / KEYS
+# ===============================
 *.pem
 *.key
 
-# 📁 Misc
+# ===============================
+# 📊 TEST / COVERAGE
+# ===============================
 coverage/
+*.lcov
+
+# ===============================
+# 📁 MISC
+# ===============================
+tmp/
+temp/
