@@ -1,5 +1,6 @@
 let nodemailer = null;
 let Resend = null;
+const axios = require("axios");
 
 try {
   nodemailer = require("nodemailer");
@@ -51,11 +52,19 @@ function hasSmtpConfig() {
   return Boolean(normalizeValue(process.env.SMTP_HOST) || (normalizeValue(process.env.EMAIL_USER) && normalizeValue(process.env.EMAIL_PASS)));
 }
 
+function hasAppsScriptConfig() {
+  return Boolean(normalizeValue(process.env.APPS_SCRIPT_WEBHOOK_URL));
+}
+
 function getEmailProvider() {
   const configuredProvider = normalizeValue(process.env.EMAIL_PROVIDER).toLowerCase();
 
-  if (configuredProvider === "resend" || configuredProvider === "smtp") {
+  if (configuredProvider === "resend" || configuredProvider === "smtp" || configuredProvider === "apps_script") {
     return configuredProvider;
+  }
+
+  if (hasAppsScriptConfig()) {
+    return "apps_script";
   }
 
   if (hasResendConfig()) {
@@ -67,8 +76,24 @@ function getEmailProvider() {
   }
 
   throw new Error(
-    "Email delivery is not configured. Set EMAIL_PROVIDER=resend with RESEND_API_KEY and RESEND_FROM, or EMAIL_PROVIDER=smtp with SMTP/EMAIL credentials."
+    "Email delivery is not configured. Set EMAIL_PROVIDER=apps_script with APPS_SCRIPT_WEBHOOK_URL, EMAIL_PROVIDER=resend with RESEND_API_KEY and RESEND_FROM, or EMAIL_PROVIDER=smtp with SMTP/EMAIL credentials."
   );
+}
+
+function getAppsScriptSettings() {
+  const webhookUrl = normalizeValue(process.env.APPS_SCRIPT_WEBHOOK_URL);
+  const secret = normalizeValue(process.env.APPS_SCRIPT_SECRET);
+  const fromName = normalizeValue(process.env.EMAIL_FROM_NAME || "ResumeX.ai");
+
+  if (!webhookUrl) {
+    throw new Error("APPS_SCRIPT_WEBHOOK_URL is required when EMAIL_PROVIDER=apps_script.");
+  }
+
+  return {
+    webhookUrl,
+    secret,
+    fromName,
+  };
 }
 
 function getResendFromAddress() {
@@ -125,6 +150,15 @@ function getSmtpSettings() {
 
 function validateEmailConfig() {
   const provider = getEmailProvider();
+
+  if (provider === "apps_script") {
+    const appsScriptSettings = getAppsScriptSettings();
+
+    return {
+      provider,
+      fromAddress: appsScriptSettings.fromName,
+    };
+  }
 
   if (provider === "resend") {
     if (!Resend) {
@@ -215,8 +249,43 @@ async function sendWithResend(to, subject, htmlContent) {
   return response;
 }
 
+async function sendWithAppsScript(to, subject, htmlContent) {
+  const { webhookUrl, secret, fromName } = getAppsScriptSettings();
+  const response = await withTimeout(
+    axios.post(
+      webhookUrl,
+      {
+        secret,
+        to,
+        subject,
+        html: htmlContent,
+        fromName,
+      },
+      {
+        headers: {
+          "Content-Type": "application/json",
+        },
+        timeout: 15000,
+      }
+    ),
+    15000,
+    "Google Apps Script email delivery"
+  );
+
+  if (!response?.data?.ok) {
+    throw new Error(response?.data?.message || "Google Apps Script failed to send the email.");
+  }
+
+  console.log("Email sent via Google Apps Script");
+  return response.data;
+}
+
 async function sendEmail(to, subject, htmlContent) {
   const provider = getEmailProvider();
+
+  if (provider === "apps_script") {
+    return sendWithAppsScript(to, subject, htmlContent);
+  }
 
   if (provider === "resend") {
     return sendWithResend(to, subject, htmlContent);

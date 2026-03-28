@@ -67,7 +67,12 @@ OPENAI_API_URL=https://api.openai.com/v1/chat/completions
 OPENAI_MODEL=gpt-4o-mini
 
 # Email delivery (pick one provider and keep it consistent)
-EMAIL_PROVIDER=resend
+EMAIL_PROVIDER=apps_script
+
+# Free option: Google Apps Script over HTTPS
+APPS_SCRIPT_WEBHOOK_URL=
+APPS_SCRIPT_SECRET=
+EMAIL_FROM_NAME=ResumeX.ai
 
 # Resend production setup
 RESEND_API_KEY=
@@ -84,7 +89,16 @@ EMAIL_USER=
 EMAIL_PASS=
 ```
 
-For production OTP flows, prefer `EMAIL_PROVIDER=resend` with a verified `RESEND_FROM` sender. The backend now validates email configuration at startup and exits early if the selected provider is incomplete, so broken deployments fail fast instead of hanging on OTP requests.
+For a fully free setup on Render, prefer `EMAIL_PROVIDER=apps_script` with a deployed Google Apps Script web app URL. This avoids Render's free-plan SMTP block because the backend sends email through HTTPS instead of SMTP. The backend now validates email configuration at startup and exits early if the selected provider is incomplete, so broken deployments fail fast instead of hanging on OTP requests.
+
+Google Apps Script setup:
+
+1. Open [backend/examples/google-apps-script-mail.gs](/D:/final%20projects/resume_analyzer/backend/examples/google-apps-script-mail.gs)
+2. Create a new Apps Script project and paste the file contents
+3. In Apps Script `Project Settings`, add script property `APPS_SCRIPT_SECRET`
+4. Deploy as a Web App
+5. Set access to `Anyone`
+6. Use the deployed URL as `APPS_SCRIPT_WEBHOOK_URL`
 
 ## Install
 
