@@ -44,7 +44,12 @@ export default function Register() {
       startCooldown();
       toast.success("OTP sent", "Check your email for the verification code.");
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Unable to send OTP.");
+      const message =
+        requestError.code === "ECONNABORTED"
+          ? "OTP request timed out. Please check the backend email settings and try again."
+          : requestError.response?.data?.message || "Unable to send OTP.";
+
+      setError(message);
     } finally {
       setLoading(false);
     }

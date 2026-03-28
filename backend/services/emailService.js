@@ -35,6 +35,20 @@ function getResendClient() {
   return new Resend(resendApiKey);
 }
 
+function withTimeout(promise, timeoutMs, label) {
+  let timeoutId;
+
+  const timeoutPromise = new Promise((_, reject) => {
+    timeoutId = setTimeout(() => {
+      reject(new Error(`${label} timed out after ${timeoutMs / 1000} seconds.`));
+    }, timeoutMs);
+  });
+
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    clearTimeout(timeoutId);
+  });
+}
+
 async function getTransporter() {
   if (!nodemailer) {
     throw new Error("Email dependency is not available on the server.");
@@ -78,12 +92,16 @@ async function getTransporter() {
 async function sendWithNodemailer(to, subject, htmlContent) {
   const transporter = await getTransporter();
   const fromAddress = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
-  const info = await transporter.sendMail({
-    from: fromAddress,
-    to,
-    subject,
-    html: htmlContent,
-  });
+  const info = await withTimeout(
+    transporter.sendMail({
+      from: fromAddress,
+      to,
+      subject,
+      html: htmlContent,
+    }),
+    15000,
+    "SMTP email delivery"
+  );
 
   console.log("Email sent via SMTP:", info.messageId || "ok");
   return info;
@@ -96,12 +114,16 @@ async function sendWithResend(to, subject, htmlContent) {
     throw new Error("Resend is not configured.");
   }
 
-  const response = await resend.emails.send({
-    from: process.env.RESEND_FROM || "onboarding@resend.dev",
-    to,
-    subject,
-    html: htmlContent,
-  });
+  const response = await withTimeout(
+    resend.emails.send({
+      from: process.env.RESEND_FROM || "onboarding@resend.dev",
+      to,
+      subject,
+      html: htmlContent,
+    }),
+    15000,
+    "Resend email delivery"
+  );
 
   if (response?.error) {
     throw new Error(response.error.message || "Resend failed to send the email.");
