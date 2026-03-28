@@ -16,7 +16,8 @@ const app = express();
 
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://ai-resume-analyzer-rho-orpin.vercel.app"
+  "https://ai-resume-analyzer-rho-orpin.vercel.app",
+  "https://ai-resume-analyzer-9jzfriinx-garvit-innovates-projects.vercel.app",
 ];
 
 app.use(
