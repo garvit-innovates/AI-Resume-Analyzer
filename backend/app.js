@@ -7,27 +7,38 @@ const analysisRoutes = require("./routes/analysisRoutes");
 
 const app = express();
 
-// app.use(
-//   cors({
-//     origin: process.env.CLIENT_URL || "http://localhost:5173",
-//     credentials: true,
-//   })
-// );
+function normalizeOrigin(origin) {
+  return String(origin || "").trim().replace(/\/$/, "");
+}
 
-const allowedOrigins = [
+function parseOriginList(value) {
+  return String(value || "")
+    .split(",")
+    .map(normalizeOrigin)
+    .filter(Boolean);
+}
+
+function isAllowedVercelOrigin(origin) {
+  return /^https:\/\/ai-resume-analyzer(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
+}
+
+const allowedOrigins = new Set([
   "http://localhost:5173",
   "https://ai-resume-analyzer-rho-orpin.vercel.app",
-  "https://ai-resume-analyzer-9jzfriinx-garvit-innovates-projects.vercel.app",
-];
+  ...parseOriginList(process.env.CLIENT_URL),
+  ...parseOriginList(process.env.CLIENT_URLS),
+]);
 
 app.use(
   cors({
     origin: function (origin, callback) {
-      if (!origin || allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
+      const normalizedOrigin = normalizeOrigin(origin);
+
+      if (!normalizedOrigin || allowedOrigins.has(normalizedOrigin) || isAllowedVercelOrigin(normalizedOrigin)) {
+        return callback(null, true);
       }
+
+      return callback(new Error(`Not allowed by CORS: ${normalizedOrigin}`));
     },
     credentials: true,
   })
@@ -67,6 +78,11 @@ app.use((error, req, res, next) => {
 
   if (error?.code === "LIMIT_FILE_SIZE") {
     return res.status(400).json({ message: "Resume file is too large. Use a file under 5 MB." });
+  }
+
+  if (error?.message?.startsWith("Not allowed by CORS")) {
+    console.error("Unhandled API error:", error.message);
+    return res.status(403).json({ message: error.message });
   }
 
   if (error) {
