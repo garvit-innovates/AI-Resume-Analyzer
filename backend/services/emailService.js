@@ -1,9 +1,16 @@
 let nodemailer = null;
+let Resend = null;
 
 try {
   nodemailer = require("nodemailer");
 } catch {
   nodemailer = null;
+}
+
+try {
+  ({ Resend } = require("resend"));
+} catch {
+  Resend = null;
 }
 
 function parseBoolean(value) {
@@ -12,6 +19,20 @@ function parseBoolean(value) {
 
 function normalizeSecret(value) {
   return String(value || "").replace(/\s+/g, "");
+}
+
+function hasNodemailerConfig() {
+  return Boolean(process.env.SMTP_HOST || (process.env.EMAIL_USER && process.env.EMAIL_PASS));
+}
+
+function getResendClient() {
+  const resendApiKey = String(process.env.RESEND_API_KEY || "").trim();
+
+  if (!Resend || !resendApiKey) {
+    return null;
+  }
+
+  return new Resend(resendApiKey);
 }
 
 async function getTransporter() {
@@ -54,43 +75,59 @@ async function getTransporter() {
   });
 }
 
-// async function sendEmail(to, subject, htmlContent) {
-//   const transporter = await getTransporter();
-//   const fromAddress = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
+async function sendWithNodemailer(to, subject, htmlContent) {
+  const transporter = await getTransporter();
+  const fromAddress = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
+  const info = await transporter.sendMail({
+    from: fromAddress,
+    to,
+    subject,
+    html: htmlContent,
+  });
 
-//   try {
-//     return await transporter.sendMail({
-//       from: fromAddress,
-//       to,
-//       subject,
-//       html: htmlContent,
-//     });
-//   } catch (error) {
-//     throw new Error(`Failed to send email: ${error.message}`);
-//   }
-// }
+  console.log("Email sent via SMTP:", info.messageId || "ok");
+  return info;
+}
 
-const { Resend } = require("resend");
+async function sendWithResend(to, subject, htmlContent) {
+  const resend = getResendClient();
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+  if (!resend) {
+    throw new Error("Resend is not configured.");
+  }
+
+  const response = await resend.emails.send({
+    from: process.env.RESEND_FROM || "onboarding@resend.dev",
+    to,
+    subject,
+    html: htmlContent,
+  });
+
+  if (response?.error) {
+    throw new Error(response.error.message || "Resend failed to send the email.");
+  }
+
+  console.log("Email sent via Resend:", response?.data?.id || "ok");
+  return response;
+}
 
 async function sendEmail(to, subject, htmlContent) {
   try {
-    await resend.emails.send({
-      from: "onboarding@resend.dev",
-      to,
-      subject,
-      html: htmlContent,
-    });
+    return await sendWithResend(to, subject, htmlContent);
+  } catch (resendError) {
+    console.log("Resend error:", resendError.message);
 
-    console.log("Email sent ✅");
-  } catch (error) {
-    console.log("Resend error ❌", error);
-    throw new Error(`Failed to send email: ${error.message}`);
+    if (!hasNodemailerConfig()) {
+      throw new Error(`Failed to send email: ${resendError.message}`);
+    }
+
+    try {
+      return await sendWithNodemailer(to, subject, htmlContent);
+    } catch (smtpError) {
+      throw new Error(`Failed to send email: ${smtpError.message}`);
+    }
   }
 }
-
-
 
 async function sendOTPEmail(email, otp) {
   return sendEmail(
