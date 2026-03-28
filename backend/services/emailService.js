@@ -54,21 +54,43 @@ async function getTransporter() {
   });
 }
 
-async function sendEmail(to, subject, htmlContent) {
-  const transporter = await getTransporter();
-  const fromAddress = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
+// async function sendEmail(to, subject, htmlContent) {
+//   const transporter = await getTransporter();
+//   const fromAddress = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
 
+//   try {
+//     return await transporter.sendMail({
+//       from: fromAddress,
+//       to,
+//       subject,
+//       html: htmlContent,
+//     });
+//   } catch (error) {
+//     throw new Error(`Failed to send email: ${error.message}`);
+//   }
+// }
+
+const { Resend } = require("resend");
+
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+async function sendEmail(to, subject, htmlContent) {
   try {
-    return await transporter.sendMail({
-      from: fromAddress,
+    await resend.emails.send({
+      from: "onboarding@resend.dev",
       to,
       subject,
       html: htmlContent,
     });
+
+    console.log("Email sent ✅");
   } catch (error) {
+    console.log("Resend error ❌", error);
     throw new Error(`Failed to send email: ${error.message}`);
   }
 }
+
+
 
 async function sendOTPEmail(email, otp) {
   return sendEmail(
