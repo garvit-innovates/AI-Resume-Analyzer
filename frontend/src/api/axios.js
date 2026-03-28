@@ -42,9 +42,18 @@
 
 //export default api;
 
+// import axios from "axios";
+
+// console.log("API BASE:", api.defaults.baseURL);
+// const api = axios.create({
+//   baseURL: "https://ai-resume-analyzer-fpoh.onrender.com/api",
+// });
+
+// export default api;
+
+
 import axios from "axios";
 
-console.log("API BASE:", api.defaults.baseURL);
 const api = axios.create({
   baseURL: "https://ai-resume-analyzer-fpoh.onrender.com/api",
 });
