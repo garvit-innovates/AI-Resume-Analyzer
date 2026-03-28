@@ -39,7 +39,7 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
-      await api.post("/auth/send-otp", { email, purpose: "register" });
+      await api.post("/api/auth/send-otp", { email, purpose: "register" });
       setStep(2);
       startCooldown();
       toast.success("OTP sent", "Check your email for the verification code.");
