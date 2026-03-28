@@ -59,12 +59,32 @@ PORT=5000
 MONGO_URI=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 CLIENT_URL=http://localhost:5173
+CLIENT_URLS=https://your-frontend.vercel.app
 
 # Optional OpenAI-compatible suggestions
 OPENAI_API_KEY=
 OPENAI_API_URL=https://api.openai.com/v1/chat/completions
 OPENAI_MODEL=gpt-4o-mini
+
+# Email delivery (pick one provider and keep it consistent)
+EMAIL_PROVIDER=resend
+
+# Resend production setup
+RESEND_API_KEY=
+RESEND_FROM=no-reply@your-verified-domain.com
+
+# OR SMTP/Gmail setup
+EMAIL_FROM=ResumeX.ai <your-email@gmail.com>
+SMTP_HOST=
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=
+SMTP_PASS=
+EMAIL_USER=
+EMAIL_PASS=
 ```
+
+For production OTP flows, prefer `EMAIL_PROVIDER=resend` with a verified `RESEND_FROM` sender. The backend now validates email configuration at startup and exits early if the selected provider is incomplete, so broken deployments fail fast instead of hanging on OTP requests.
 
 ## Install
 

@@ -21,18 +21,12 @@ function normalizeSecret(value) {
   return String(value || "").replace(/\s+/g, "");
 }
 
-function hasNodemailerConfig() {
-  return Boolean(process.env.SMTP_HOST || (process.env.EMAIL_USER && process.env.EMAIL_PASS));
+function normalizeValue(value) {
+  return String(value || "").trim();
 }
 
-function getResendClient() {
-  const resendApiKey = String(process.env.RESEND_API_KEY || "").trim();
-
-  if (!Resend || !resendApiKey) {
-    return null;
-  }
-
-  return new Resend(resendApiKey);
+function isProduction() {
+  return normalizeValue(process.env.NODE_ENV).toLowerCase() === "production";
 }
 
 function withTimeout(promise, timeoutMs, label) {
@@ -49,15 +43,53 @@ function withTimeout(promise, timeoutMs, label) {
   });
 }
 
-async function getTransporter() {
-  if (!nodemailer) {
-    throw new Error("Email dependency is not available on the server.");
+function hasResendConfig() {
+  return Boolean(normalizeValue(process.env.RESEND_API_KEY));
+}
+
+function hasSmtpConfig() {
+  return Boolean(normalizeValue(process.env.SMTP_HOST) || (normalizeValue(process.env.EMAIL_USER) && normalizeValue(process.env.EMAIL_PASS)));
+}
+
+function getEmailProvider() {
+  const configuredProvider = normalizeValue(process.env.EMAIL_PROVIDER).toLowerCase();
+
+  if (configuredProvider === "resend" || configuredProvider === "smtp") {
+    return configuredProvider;
   }
 
-  const smtpHost = process.env.SMTP_HOST;
+  if (hasResendConfig()) {
+    return "resend";
+  }
+
+  if (hasSmtpConfig()) {
+    return "smtp";
+  }
+
+  throw new Error(
+    "Email delivery is not configured. Set EMAIL_PROVIDER=resend with RESEND_API_KEY and RESEND_FROM, or EMAIL_PROVIDER=smtp with SMTP/EMAIL credentials."
+  );
+}
+
+function getResendFromAddress() {
+  const resendFrom = normalizeValue(process.env.RESEND_FROM);
+
+  if (resendFrom) {
+    return resendFrom;
+  }
+
+  if (!isProduction()) {
+    return "onboarding@resend.dev";
+  }
+
+  throw new Error("RESEND_FROM must be set to a verified sender email in production.");
+}
+
+function getSmtpSettings() {
+  const smtpHost = normalizeValue(process.env.SMTP_HOST);
   const smtpPort = Number(process.env.SMTP_PORT || 587);
   const smtpSecure = parseBoolean(process.env.SMTP_SECURE);
-  const smtpUser = process.env.SMTP_USER || process.env.EMAIL_USER;
+  const smtpUser = normalizeValue(process.env.SMTP_USER || process.env.EMAIL_USER);
   const smtpPass = normalizeSecret(process.env.SMTP_PASS || process.env.EMAIL_PASS);
 
   if (smtpHost) {
@@ -65,7 +97,7 @@ async function getTransporter() {
       throw new Error("SMTP is configured without SMTP_USER/SMTP_PASS credentials.");
     }
 
-    return nodemailer.createTransport({
+    return {
       host: smtpHost,
       port: smtpPort,
       secure: smtpSecure,
@@ -73,25 +105,80 @@ async function getTransporter() {
         user: smtpUser,
         pass: smtpPass,
       },
-    });
+      fromAddress: normalizeValue(process.env.EMAIL_FROM || smtpUser),
+    };
   }
 
-  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    throw new Error("Email delivery is not configured. Set EMAIL_USER and EMAIL_PASS, or SMTP_HOST/SMTP_USER/SMTP_PASS.");
+  if (!normalizeValue(process.env.EMAIL_USER) || !normalizeValue(process.env.EMAIL_PASS)) {
+    throw new Error("SMTP email delivery requires EMAIL_USER and EMAIL_PASS, or SMTP_HOST with SMTP_USER/SMTP_PASS.");
   }
 
-  return nodemailer.createTransport({
+  return {
     service: "gmail",
     auth: {
-      user: process.env.EMAIL_USER,
-      pass: normalizeSecret(process.env.EMAIL_PASS),
+      user: normalizeValue(process.env.EMAIL_USER),
+      pass: smtpPass,
     },
-  });
+    fromAddress: normalizeValue(process.env.EMAIL_FROM || process.env.EMAIL_USER),
+  };
+}
+
+function validateEmailConfig() {
+  const provider = getEmailProvider();
+
+  if (provider === "resend") {
+    if (!Resend) {
+      throw new Error("Resend dependency is not available on the server.");
+    }
+
+    if (!hasResendConfig()) {
+      throw new Error("RESEND_API_KEY is required when EMAIL_PROVIDER=resend.");
+    }
+
+    return {
+      provider,
+      fromAddress: getResendFromAddress(),
+    };
+  }
+
+  if (!nodemailer) {
+    throw new Error("Nodemailer dependency is not available on the server.");
+  }
+
+  const smtpSettings = getSmtpSettings();
+
+  return {
+    provider,
+    fromAddress: smtpSettings.fromAddress,
+  };
+}
+
+function getResendClient() {
+  const resendApiKey = normalizeValue(process.env.RESEND_API_KEY);
+
+  if (!Resend || !resendApiKey) {
+    throw new Error("Resend is not configured.");
+  }
+
+  return new Resend(resendApiKey);
+}
+
+async function getTransporter() {
+  if (!nodemailer) {
+    throw new Error("Email dependency is not available on the server.");
+  }
+
+  const smtpSettings = getSmtpSettings();
+  const { fromAddress, ...transportOptions } = smtpSettings;
+
+  return {
+    transporter: nodemailer.createTransport(transportOptions),
+    fromAddress,
+  };
 }
 
 async function sendWithNodemailer(to, subject, htmlContent) {
-  const transporter = await getTransporter();
-  const fromAddress = process.env.EMAIL_FROM || process.env.SMTP_USER || process.env.EMAIL_USER;
+  const { transporter, fromAddress } = await getTransporter();
   const info = await withTimeout(
     transporter.sendMail({
       from: fromAddress,
@@ -109,14 +196,9 @@ async function sendWithNodemailer(to, subject, htmlContent) {
 
 async function sendWithResend(to, subject, htmlContent) {
   const resend = getResendClient();
-
-  if (!resend) {
-    throw new Error("Resend is not configured.");
-  }
-
   const response = await withTimeout(
     resend.emails.send({
-      from: process.env.RESEND_FROM || "onboarding@resend.dev",
+      from: getResendFromAddress(),
       to,
       subject,
       html: htmlContent,
@@ -134,21 +216,13 @@ async function sendWithResend(to, subject, htmlContent) {
 }
 
 async function sendEmail(to, subject, htmlContent) {
-  try {
-    return await sendWithResend(to, subject, htmlContent);
-  } catch (resendError) {
-    console.log("Resend error:", resendError.message);
+  const provider = getEmailProvider();
 
-    if (!hasNodemailerConfig()) {
-      throw new Error(`Failed to send email: ${resendError.message}`);
-    }
-
-    try {
-      return await sendWithNodemailer(to, subject, htmlContent);
-    } catch (smtpError) {
-      throw new Error(`Failed to send email: ${smtpError.message}`);
-    }
+  if (provider === "resend") {
+    return sendWithResend(to, subject, htmlContent);
   }
+
+  return sendWithNodemailer(to, subject, htmlContent);
 }
 
 async function sendOTPEmail(email, otp) {
@@ -171,6 +245,8 @@ async function sendOTPEmail(email, otp) {
 }
 
 module.exports = {
+  getEmailProvider,
   sendEmail,
   sendOTPEmail,
+  validateEmailConfig,
 };
