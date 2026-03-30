@@ -1,8 +1,8 @@
 const express = require("express");
 const multer = require("multer");
 
-const auth = require("../middlewares/auth.middleware");
-const uploadController = require("../controllers/uploadController");
+const auth = require("../../middlewares/auth.middleware");
+const resumeController = require("./resume.controller");
 
 const router = express.Router();
 
@@ -25,6 +25,6 @@ const upload = multer({
   },
 });
 
-router.post("/analyze", auth, upload.single("resume"), uploadController.uploadAndAnalyzeResume);
+router.post("/analyze", auth, upload.single("resume"), resumeController.uploadAndAnalyzeResume);
 
 module.exports = router;

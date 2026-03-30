@@ -1,5 +1,5 @@
-const Analysis = require("../models/Analysis");
-const Resume = require("../models/Resume");
+const Analysis = require("./analysis.model");
+const Resume = require("../resume/resume.model");
 
 exports.getDashboard = async (req, res) => {
   try {

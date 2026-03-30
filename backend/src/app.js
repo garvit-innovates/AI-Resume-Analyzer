@@ -2,8 +2,8 @@ const express = require("express");
 const cors = require("cors");
 
 const userRoutes = require("./modules/user/user.routes");
-const uploadRoutes = require("./routes/uploadRoutes");
-const analysisRoutes = require("./routes/analysisRoutes");
+const resumeRoutes = require("./modules/resume/resume.routes");
+const analysisRoutes = require("./modules/analysis/analysis.routes");
 
 const app = express();
 
@@ -46,7 +46,7 @@ app.use(
 app.use(express.json({ limit: "2mb" }));
 
 app.use("/api/auth", userRoutes);
-app.use("/api/upload", uploadRoutes);
+app.use("/api/upload", resumeRoutes);
 app.use("/api/analysis", analysisRoutes);
 
 app.get("/", (req, res) => {

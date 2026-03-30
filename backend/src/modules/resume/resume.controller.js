@@ -1,12 +1,12 @@
-const Resume = require("../models/Resume");
-const Analysis = require("../models/Analysis");
-const aiAnalyzer = require("../services/aiAnalyzer");
+const Resume = require("./resume.model");
+const Analysis = require("../analysis/analysis.model");
+const resumeService = require("./resume.service");
 
 exports.uploadAndAnalyzeResume = async (req, res) => {
   try {
     const role = (req.body.role || "").trim();
     const textFromBody = req.body.resumeText?.trim();
-    const fileText = req.file ? await aiAnalyzer.extractText(req.file) : "";
+    const fileText = req.file ? await resumeService.extractText(req.file) : "";
     const resumeText = (textFromBody || fileText || "").trim();
 
     if (!role) {
@@ -21,7 +21,7 @@ exports.uploadAndAnalyzeResume = async (req, res) => {
       });
     }
 
-    const analysisPayload = await aiAnalyzer.analyzeResume(resumeText, role);
+    const analysisPayload = await resumeService.analyzeResume(resumeText, role);
 
     const resume = await Resume.create({
       userId: req.user.id,

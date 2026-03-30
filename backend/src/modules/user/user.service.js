@@ -2,11 +2,11 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 
-const Analysis = require("../../models/Analysis");
-const Resume = require("../../models/Resume");
+const Analysis = require("../analysis/analysis.model");
+const Resume = require("../resume/resume.model");
 const User = require("./user.model");
 const Otp = require("./otp.model");
-const { sendOTPEmail } = require("../../services/emailService");
+const { sendOTPEmail } = require("../../shared/services/email.service");
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;

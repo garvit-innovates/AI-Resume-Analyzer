@@ -1,7 +1,7 @@
 require("dotenv").config();
-const app = require("./app");
-const connectDB = require("./config/db");
-const { validateEmailConfig } = require("./services/emailService");
+const app = require("./src/app");
+const connectDB = require("./src/config/db");
+const { validateEmailConfig } = require("./src/shared/services/email.service");
 
 connectDB();
 
