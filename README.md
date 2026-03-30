@@ -50,21 +50,6 @@ final-project/
 - `GET /api/analysis/:id`
 - `DELETE /api/analysis/:id`
 
-## Backend Environment
-
-Create `backend/.env` with:
-
-```env
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-CLIENT_URL=http://localhost:5173
-
-# Optional OpenAI-compatible suggestions
-OPENAI_API_KEY=
-OPENAI_API_URL=https://api.openai.com/v1/chat/completions
-OPENAI_MODEL=gpt-4o-mini
-```
 
 ## Install
 
