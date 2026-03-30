@@ -1,4 +1,5 @@
 # AI Resume Analyzer SaaS
+https://ai-resume-analyzer-rho-orpin.vercel.app/
 
 A premium MERN resume analyzer with a dark glassmorphism UI, ATS scoring, charts, history, and detailed category-wise reports.
 
@@ -53,7 +54,6 @@ final-project/
 
 ## Install
 
-Because dependency installation was blocked in this sandboxed session, run these locally in the project folders:
 
 ```bash
 cd backend
@@ -63,7 +63,7 @@ cd ../frontend
 npm install
 ```
 
-If your lockfiles are out of sync, also run:
+
 
 ```bash
 cd backend
@@ -104,3 +104,4 @@ Each report includes:
 - PDF and TXT parsing work with the included code path.
 - DOCX parsing requires `mammoth` to be installed.
 - Optional OpenAI suggestions fall back to heuristic guidance when no API key is set.
+
