@@ -104,3 +104,4 @@ Each report includes:
 - PDF and TXT parsing work with the included code path.
 - DOCX parsing requires `mammoth` to be installed.
 - Optional OpenAI suggestions fall back to heuristic guidance when no API key is set.
+
