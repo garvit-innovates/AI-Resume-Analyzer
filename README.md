@@ -51,45 +51,6 @@ final-project/
 - `GET /api/analysis/:id`
 - `DELETE /api/analysis/:id`
 
-## Backend Environment
-
-Create `backend/.env` with:
-
-```env
-PORT=5000
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_jwt_secret
-CLIENT_URL=http://localhost:5173
-CLIENT_URLS=https://your-frontend.vercel.app
-
-# Optional OpenAI-compatible suggestions
-OPENAI_API_KEY=
-OPENAI_API_URL=https://api.openai.com/v1/chat/completions
-OPENAI_MODEL=gpt-4o-mini
-
-# Email delivery (pick one provider and keep it consistent)
-EMAIL_PROVIDER=apps_script
-
-# Free option: Google Apps Script over HTTPS
-APPS_SCRIPT_WEBHOOK_URL=
-APPS_SCRIPT_SECRET=
-EMAIL_FROM_NAME=ResumeX.ai
-
-# Resend production setup
-RESEND_API_KEY=
-RESEND_FROM=no-reply@your-verified-domain.com
-
-# OR SMTP/Gmail setup
-EMAIL_FROM=ResumeX.ai <your-email@gmail.com>
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=
-SMTP_PASS=
-EMAIL_USER=
-EMAIL_PASS=
-```
-
 For a fully free setup on Render, prefer `EMAIL_PROVIDER=apps_script` with a deployed Google Apps Script web app URL. This avoids Render's free-plan SMTP block because the backend sends email through HTTPS instead of SMTP. The backend now validates email configuration at startup and exits early if the selected provider is incomplete, so broken deployments fail fast instead of hanging on OTP requests.
 
 Google Apps Script setup:
