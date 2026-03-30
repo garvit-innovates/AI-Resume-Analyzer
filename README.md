@@ -51,9 +51,9 @@ final-project/
 - `GET /api/analysis/:id`
 - `DELETE /api/analysis/:id`
 
+
 ## Install
 
-Because dependency installation was blocked in this sandboxed session, run these locally in the project folders:
 
 ```bash
 cd backend
@@ -63,7 +63,7 @@ cd ../frontend
 npm install
 ```
 
-If your lockfiles are out of sync, also run:
+
 
 ```bash
 cd backend
