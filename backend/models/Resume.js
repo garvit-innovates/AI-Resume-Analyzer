@@ -4,29 +4,26 @@ const resumeSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
-      required: true,
-      index: true,
-    },
+      ref: "U
+      req
     fileName: {
-      type: String,
+      type: Stri
       required: true,
       trim: true,
-    },
+bgfnghtkm ;
     mimeType: {
-      type: String,
-      default: "text/plain",
-    },
+      type: 
+      default: "telin",
+  
     role: {
-      type: String,
+      type: Str
       default: "General",
       trim: true,
-    },
     source: {
       type: String,
-      enum: ["upload", "text"],
+      enum: ["uploa, "text"],
       default: "upload",
-    },
+    }
     fileData: {
       type: Buffer,
       default: null,

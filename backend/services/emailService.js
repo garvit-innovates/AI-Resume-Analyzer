@@ -18,12 +18,12 @@ function parseBoolean(value) {
   return String(value || "").trim().toLowerCase() === "true";
 }
 
-function normalizeSecret(value) {
-  return String(value || "").replace(/\s+/g, "");
-}
-
 function normalizeValue(value) {
   return String(value || "").trim();
+}
+
+function normalizeSecret(value) {
+  return String(value || "").replace(/\s+/g, "");
 }
 
 function isProduction() {
@@ -49,7 +49,11 @@ function hasResendConfig() {
 }
 
 function hasSmtpConfig() {
-  return Boolean(normalizeValue(process.env.SMTP_HOST) || (normalizeValue(process.env.EMAIL_USER) && normalizeValue(process.env.EMAIL_PASS)));
+  return Boolean(
+    normalizeValue(process.env.SMTP_HOST) ||
+    (normalizeValue(process.env.EMAIL_USER) && normalizeValue(process.env.EMAIL_PASS)) ||
+    (normalizeValue(process.env.SMTP_USER) && normalizeValue(process.env.SMTP_PASS))
+  );
 }
 
 function hasAppsScriptConfig() {
@@ -119,7 +123,7 @@ function getSmtpSettings() {
 
   if (smtpHost) {
     if (!smtpUser || !smtpPass) {
-      throw new Error("SMTP is configured without SMTP_USER/SMTP_PASS credentials.");
+      throw new Error("SMTP email delivery requires SMTP_USER/SMTP_PASS or EMAIL_USER/EMAIL_PASS when SMTP_HOST is configured.");
     }
 
     return {
