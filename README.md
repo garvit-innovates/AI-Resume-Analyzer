@@ -6,26 +6,24 @@ A premium MERN resume analyzer with a dark glassmorphism UI, ATS scoring, charts
 ## Stack
 
 - Frontend: React + Vite + Tailwind CSS + Framer Motion + Recharts + Axios
-- Backend: Node.js + Express + MongoDB + Mongoose + Multer + PDF Parse + Mammoth
+- Ba + MongoDB + Mongoose + Multer + PDF Parse + Mammoth
 - Optional AI: OpenAI-compatible suggestions via `OPENAI_API_KEY`
 
 ## Folder Structure
 
 ```text
 final-project/
-  backend/
-    config/
-    controllers/
+  ckend
+  config/    controllers/
     middlewares/
-    models/
-    routes/
-    services/
-    modules/user/
-    app.js
+    mods/
+    rotes/
+    srvices/
+    odules/user/
+  app.js
     server.js
-  frontend/
-    src/
-      api/
+frontend/
+    src      api/
       components/
       pages/
       utils/
