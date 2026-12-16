@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import WelcomeScreen from "./components/WelcomeScreen";
@@ -34,6 +35,7 @@ function PublicRoute({ children }) {
 export default function App() {
   return (
     <BrowserRouter>
+      <Analytics />
       <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-[#050816] text-[#94A3B8]">Loading experience...</div>}>
         <Routes>
           <Route path="/" element={<Home />} />
